@@ -40,8 +40,31 @@ Los casos se difunden 24 horas (12 el de Daniela). La mañana de la exposición:
 ssh oracle '~/alertas-demo/renovar.sh'
 ```
 
-Deja los cinco casos de las cuentas `@demo.bo` difundiéndose otra vez con su
-plazo completo, y la vencida, vencida.
+Primero borra la cuenta de pruebas, la del carnet `CI_PRUEBAS` (el mismo de
+`tools/datos-demo.sh`), con sus denuncias, las denuncias sobre ese carnet y todo
+su rastro, para que el registro del documento se pueda mostrar en vivo. Si un
+ensayo se cortó antes de registrar el documento, la cuenta tiene el correo pero
+no el carnet: se le pasa el correo y la borra también.
+
+```bash
+ssh oracle '~/alertas-demo/renovar.sh tu@correo'
+```
+
+Nunca borra una cuenta `@demo.bo`: si el carnet o el correo fueran de una de
+ellas, se detiene sin tocar nada. Después deja los cinco casos de las cuentas
+`@demo.bo` difundiéndose otra vez con su plazo completo, y la vencida, vencida.
+
+No deshace lo que se haya hecho en un ensayo: «La encontramos», «Esta denuncia
+es falsa» (y la falta que le deja a Ana), «Volver a mostrar la alerta» sobre el
+padre de Caro o una denuncia nueva. Para volver exactamente al punto de partida,
+con el volcado que quedó en el servidor:
+
+```bash
+ssh oracle '~/alertas-demo/cargar.sh ~/alertas-demo/datos-demo.dump && ~/alertas-demo/renovar.sh'
+```
+
+Borra también las sesiones y los dispositivos: hay que volver a entrar en cada
+celular.
 
 En cada celular de la exposición:
 
