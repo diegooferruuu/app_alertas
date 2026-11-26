@@ -1,0 +1,76 @@
+# Réplica de demostración: misma versión del sistema, con su propia base.
+#
+# Sirve para la exposición de la tesis sin tocar la base de producción. Corre en
+# el mismo servidor, en su propio directorio (`~/alertas-demo`, fuera del clon
+# del repositorio, para que `deploy/actualizar.sh` nunca tropiece con él), y
+# atiende en https://demo.152-67-46-104.sslip.io a través del Caddy de
+# producción. Instrucciones completas en `deploy/demo/LEEME.md`.
+#
+# No construye nada: usa la imagen del backend que ya construyó producción,
+# congelada con la etiqueta `demo`, para que un despliegue de producción no
+# cambie la demo a mitad de la exposición.
+#
+# Los nombres de los servicios llevan `demo-` a propósito. `demo-backend` se une
+# a la red de producción para que su Caddy lo alcance, y en esa red ya existen
+# `backend` y `db`. Con los nombres de siempre, el Caddy de producción podría
+# repartir pedidos entre los dos backends, y la demo podría resolver `db` hacia
+# la base de producción.
+name: alertas-demo
+
+services:
+  demo-db:
+    image: alertas-postgis:15
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - demo_datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  demo-migraciones:
+    image: alertas-backend:demo
+    command: ["node", "node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js"]
+    env_file: .env
+    environment:
+      DB_HOST: demo-db
+      DB_PORT: "5432"
+    depends_on:
+      demo-db:
+        condition: service_healthy
+    restart: "no"
+
+  demo-backend:
+    image: alertas-backend:demo
+    env_file: .env
+    environment:
+      # No es `production` a propósito: fuera de producción el servidor no
+      # arranca si el número de la autoridad no es un celular, así que la demo
+      # no puede quedar llamando al 110.
+      NODE_ENV: demo
+      DB_HOST: demo-db
+      DB_PORT: "5432"
+      BACKEND_PORT: "3000"
+      DETRAS_DE_PROXY: "1"
+    depends_on:
+      demo-migraciones:
+        condition: service_completed_successfully
+    networks:
+      - default
+      - produccion
+    restart: unless-stopped
+
+networks:
+  # La red de la pila de producción: solo para que su Caddy alcance a
+  # `demo-backend`. La base de la demo no está en ella.
+  produccion:
+    name: alertas-beta_default
+    external: true
+
+volumes:
+  demo_datos:

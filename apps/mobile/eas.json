@@ -22,6 +22,17 @@
         "buildType": "apk"
       }
     },
+    "demo": {
+      "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://demo.152-67-46-104.sslip.io/api",
+        "APP_VARIANT": "demo"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "environment": "production",

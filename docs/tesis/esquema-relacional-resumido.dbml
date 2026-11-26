@@ -1,0 +1,270 @@
+// Alerta Temprana: relational schema of the database, translated to English.
+// Generated from the PostgreSQL catalog after the 29 migrations (2026-11-15).
+// Summary for the diagram: no checks, indexes or defaults, no created_at/updated_at,
+// no refresh_tokens, and without the 16 description fields of reports.
+// The complete version is esquema-relacional.dbml.
+// Paste it into dbdiagram.io.
+//
+// Every N:M relationship is resolved by an associative table (red header):
+//   alert_deliveries      alert_broadcasts N:M devices
+//   certificate_requests  users N:M reports
+//   content_reports       users N:M reports
+// Gray relationships are logical references the database does not enforce with a foreign key.
+
+Project alerta_temprana {
+  database_type: 'PostgreSQL'
+}
+
+Table "users" {
+  "id"                     uuid [pk]
+  "full_name"              varchar(120) [not null]
+  "first_name"             varchar(30)
+  "middle_name"            varchar(30)
+  "first_surname"          varchar(30)
+  "second_surname"         varchar(30)
+  "email"                  varchar(255) [not null, unique]
+  "phone"                  varchar(20)
+  "password_hash"          varchar(255) [not null]
+  "document_registered"    bool [not null]
+  "ci_hash"                varchar(64) [unique]
+  "document_name"          varchar(120)
+  "document_registered_at" timestamptz
+  "account_status"         varchar(20) [not null]
+  "push_token"             varchar(255)
+  "push_token_updated_at"  timestamptz
+  "last_location"          "geography(Point,4326)"
+  "last_location_at"       timestamptz
+  "deleted_at"             timestamptz
+}
+
+Table "devices" {
+  "id"            uuid [pk]
+  "user_id"       uuid [not null]
+  "push_token"    varchar(255) [not null, unique]
+  "platform"      varchar(20) [not null]
+  "last_activity" timestamptz [not null]
+}
+
+Table "device_keys" {
+  "id"         uuid [pk]
+  "user_id"    uuid [not null]
+  "public_key" varchar(64) [not null, unique]
+}
+
+Table "blocked_documents" {
+  "id"         uuid [pk]
+  "ci_hash"    varchar(64) [not null, unique]
+  "user_id"    uuid
+  "reason"     varchar(60) [not null]
+  "blocked_at" timestamptz [not null]
+}
+
+Table "reports" {
+  "id"                      uuid [pk]
+  "reporter_id"             uuid [not null]
+  "sought_person_name"      varchar(120)
+  "sought_person_ci_hash"   varchar(64) [not null]
+  "description"             text
+  "content_formula_version" int4 [not null]
+  "latitude"                float8 [not null]
+  "longitude"               float8 [not null]
+  "location"                "geography(Point,4326)" [not null]
+  "trust_level"             varchar(20) [not null]
+  "status"                  varchar(20) [not null]
+  "current_radius_m"        int4
+  "expires_at"              timestamptz
+  "extensions_count"        int2 [not null]
+  "closed_at"               timestamptz
+
+  Note: 'Also stores 16 closed-list fields that describe the sought person (birth date, sex, height, build, skin, hair and eye color, distinguishing marks, clothing, footwear, last seen, circumstance, relevant conditions). They are omitted here; see esquema-relacional.dbml.'
+}
+
+Table "report_photos" {
+  "id"        uuid [pk]
+  "report_id" uuid [not null]
+  "content"   text [not null]
+}
+
+Table "legal_text_versions" {
+  "id"        uuid [pk]
+  "version"   varchar(20) [not null, unique]
+  "text"      text [not null]
+  "text_hash" varchar(64) [not null]
+  "is_active" bool [not null]
+}
+
+Table "affidavits" {
+  "id"                      uuid [pk]
+  "report_id"               uuid [not null]
+  "user_id"                 uuid [not null]
+  "declarant_ci_hash"       varchar(64) [not null]
+  "declared_relationship"   varchar(30) [not null]
+  "type"                    varchar(20) [not null]
+  "legal_text_version_id"   uuid [not null]
+  "legal_text_hash"         varchar(64) [not null]
+  "signed_text"             text [not null]
+  "report_content_hash"     varchar(64) [not null]
+  "device_id"               varchar(120)
+  "cryptographic_signature" text
+  "public_key_id"           uuid
+  "previous_hash"           varchar(64)
+  "record_hash"             varchar(64) [not null, unique]
+  "signed_at"               timestamptz [not null]
+}
+
+Table "extensions" {
+  "id"                    uuid [pk]
+  "report_id"             uuid [not null]
+  "user_id"               uuid [not null]
+  "number"                int2 [not null]
+  "legal_text_version_id" uuid [not null]
+  "legal_text_hash"       varchar(64) [not null]
+  "device_key_id"         uuid [not null]
+  "device_signature"      varchar(128) [not null]
+  "expires_at"            timestamptz [not null]
+}
+
+Table "closures" {
+  "id"                    uuid [pk]
+  "report_id"             uuid [not null, unique]
+  "reporter_ci_hash"      varchar(64) [not null]
+  "sought_person_ci_hash" varchar(64) [not null]
+  "closure_type"          varchar(20) [not null]
+  "blocks_new_report"     bool [not null]
+}
+
+Table "infractions" {
+  "id"        uuid [pk]
+  "user_id"   uuid [not null]
+  "type"      varchar(40) [not null]
+  "report_id" uuid [not null]
+}
+
+Table "alert_broadcasts" {
+  "id"             uuid [pk]
+  "report_id"      uuid [not null]
+  "reason"         varchar(40) [not null]
+  "target_user_id" uuid
+  "radius_m"       int4
+  "status"         varchar(20) [not null]
+  "recipients"     int4
+  "attempts"       int4 [not null]
+  "last_error"     text
+  "claimed_at"     timestamptz
+  "broadcasted_at" timestamptz
+}
+
+Table "alert_deliveries" [headercolor: #C0392B] {
+  "id"             uuid [pk]
+  "broadcast_id"   uuid [not null]
+  "device_id"      uuid [not null]
+  "user_id"        uuid [not null]
+  "distance_m"     int4 [not null]
+  "status"         varchar(20) [not null]
+  "gateway_result" text
+  "ticket_id"      varchar(64)
+  "receipt_result" text
+  "receipt_at"     timestamptz
+
+  Note: 'Associative table: resolves alert_broadcasts N:M devices.'
+}
+
+Table "certificate_requests" [headercolor: #C0392B] {
+  "id"                uuid [pk]
+  "report_id"         uuid [not null]
+  "applicant_id"      uuid [not null]
+  "applicant_ci_hash" varchar(64) [not null]
+  "scope"             varchar(30) [not null]
+  "requested_at"      timestamptz [not null]
+
+  Note: 'Associative table: resolves users N:M reports.'
+}
+
+Table "content_reports" [headercolor: #C0392B] {
+  "id"        uuid [pk]
+  "report_id" uuid [not null]
+  "user_id"   uuid [not null]
+  "reason"    varchar(30) [not null]
+  "detail"    varchar(500)
+
+  Note: 'Associative table: resolves users N:M reports.'
+}
+
+Table "content_hidings" {
+  "id"        uuid [pk]
+  "report_id" uuid [not null, unique]
+  "reason"    text [not null]
+}
+
+Table "sighting_channel_uses" {
+  "id"        uuid [pk]
+  "report_id" uuid [not null]
+  "channel"   varchar(10) [not null]
+}
+
+// Foreign keys enforced by the database.
+Ref: "devices"."user_id" > "users"."id" [delete: cascade]
+Ref: "device_keys"."user_id" > "users"."id"
+Ref: "reports"."reporter_id" > "users"."id" [delete: cascade]
+Ref: "report_photos"."report_id" > "reports"."id" [delete: cascade]
+Ref: "affidavits"."legal_text_version_id" > "legal_text_versions"."id"
+Ref: "affidavits"."public_key_id" > "device_keys"."id"
+Ref: "affidavits"."report_id" > "reports"."id"
+Ref: "extensions"."user_id" > "users"."id"
+Ref: "extensions"."device_key_id" > "device_keys"."id"
+Ref: "extensions"."legal_text_version_id" > "legal_text_versions"."id"
+Ref: "extensions"."report_id" > "reports"."id"
+Ref: "closures"."report_id" - "reports"."id"
+Ref: "infractions"."report_id" > "reports"."id"
+Ref: "infractions"."user_id" > "users"."id"
+Ref: "alert_broadcasts"."report_id" > "reports"."id" [delete: cascade]
+Ref: "alert_deliveries"."broadcast_id" > "alert_broadcasts"."id" [delete: cascade]
+Ref: "content_reports"."user_id" > "users"."id"
+Ref: "content_reports"."report_id" > "reports"."id"
+Ref: "content_hidings"."report_id" - "reports"."id"
+Ref: "sighting_channel_uses"."report_id" > "reports"."id" [delete: cascade]
+
+// Logical references without a foreign key in the database.
+Ref: "affidavits"."user_id" > "users"."id" [color: #9AA0A6]
+Ref: "alert_broadcasts"."target_user_id" > "users"."id" [color: #9AA0A6]
+Ref: "alert_deliveries"."device_id" > "devices"."id" [color: #9AA0A6]
+Ref: "alert_deliveries"."user_id" > "users"."id" [color: #9AA0A6]
+Ref: "certificate_requests"."report_id" > "reports"."id" [color: #9AA0A6]
+Ref: "certificate_requests"."applicant_id" > "users"."id" [color: #9AA0A6]
+Ref: "blocked_documents"."user_id" - "users"."id" [color: #9AA0A6]
+
+// Groups by module: dbdiagram draws each one as a colored area that moves as a unit.
+TableGroup accounts [color: #2E86C1] {
+  users
+  devices
+  device_keys
+  blocked_documents
+}
+
+TableGroup sworn_statements [color: #8E44AD] {
+  legal_text_versions
+  affidavits
+  extensions
+  certificate_requests
+}
+
+TableGroup cases [color: #27AE60] {
+  reports
+  report_photos
+  sighting_channel_uses
+}
+
+TableGroup sanctions [color: #D68910] {
+  closures
+  infractions
+}
+
+TableGroup moderation [color: #7F8C8D] {
+  content_reports
+  content_hidings
+}
+
+TableGroup alerts [color: #17A589] {
+  alert_broadcasts
+  alert_deliveries
+}

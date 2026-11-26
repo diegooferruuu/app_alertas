@@ -24,9 +24,14 @@
  */
 module.exports = ({ config }) => {
   const clave = process.env.GOOGLE_MAPS_API_KEY?.trim();
+  // El perfil `demo` de `eas.json` apunta a la réplica de demostración
+  // (`deploy/demo/`), no a producción. Se nota en el nombre para que nadie la
+  // confunda con la app real: es la misma app, con el mismo paquete.
+  const esDemo = process.env.APP_VARIANT === 'demo';
 
   return {
     ...config,
+    name: esDemo ? `${config.name} Demo` : config.name,
     android: clave
       ? {
           ...config.android,

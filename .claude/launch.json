@@ -42,6 +42,21 @@
         "BACKEND_PORT": "3001",
         "PUSH_PASARELA": "simulada"
       }
+    },
+    {
+      "name": "backend-demo",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "start:dev"
+      ],
+      "cwd": "apps/backend",
+      "port": 3002,
+      "url": "http://localhost:3002",
+      "env": {
+        "DB_NAME": "app_alertas_demo",
+        "BACKEND_PORT": "3002",
+        "PUSH_PASARELA": "simulada"
+      }
     }
   ]
 }
