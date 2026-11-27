@@ -51,13 +51,27 @@ ssh oracle '~/alertas-demo/renovar.sh tu@correo'
 ```
 
 Nunca borra una cuenta `@demo.bo`: si el carnet o el correo fueran de una de
-ellas, se detiene sin tocar nada. Después deja los cinco casos de las cuentas
-`@demo.bo` difundiéndose otra vez con su plazo completo, y la vencida, vencida.
+ellas, se detiene sin tocar nada.
 
-No deshace lo que se haya hecho en un ensayo: «La encontramos», «Esta denuncia
-es falsa» (y la falta que le deja a Ana), «Volver a mostrar la alerta» sobre el
-padre de Caro o una denuncia nueva. Para volver exactamente al punto de partida,
-con el volcado que quedó en el servidor:
+Después deshace lo que se haya ensayado con esas cuentas, para poder mostrarlo
+otra vez:
+
+- «Esta denuncia es falsa» o «Estoy bien» de Luis, y la falta y los 7 días sin
+  denunciar que le deja a Ana.
+- «La encontramos».
+- Las prolongaciones, incluido «Volver a mostrar la alerta» sobre el padre de
+  Caro.
+- Los reportes de contenido.
+- Las denuncias nuevas: si quedaran, ocuparían uno de los dos lugares de
+  alertas a la vez de la cuenta.
+
+Al final, los cinco casos quedan difundiéndose con su plazo completo, y la
+vencida, vencida. Los pedidos de constancia y los «Vi a esta persona» se quedan,
+porque no impiden repetir nada.
+
+Lo que no deshace es que se elimine una cuenta `@demo.bo` desde la app ni un
+cambio en sus datos. Para eso, o para volver exactamente al punto de partida, se
+recarga el volcado que quedó en el servidor:
 
 ```bash
 ssh oracle '~/alertas-demo/cargar.sh ~/alertas-demo/datos-demo.dump && ~/alertas-demo/renovar.sh'
