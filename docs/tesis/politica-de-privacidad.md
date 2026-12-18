@@ -1,8 +1,12 @@
 # Política de privacidad de Alerta Temprana
 
-> Documento para la tesis. Es el texto que está publicado, generado el 2 de noviembre de 2026
-> a partir de su fuente en el código. No se edita aquí: si la política cambia, cambia en el código
-> y este archivo se vuelve a generar.
+> Documento para la tesis. Es el texto de su fuente en el código, generado el 18 de diciembre de
+> 2026. No se edita aquí: si la política cambia, cambia en el código y este archivo se vuelve a
+> generar.
+>
+> Esta versión agrega la fotografía de un menor autorizada por su madre, su padre o su tutor legal.
+> Por ahora solo está publicada en la réplica de demostración; https://alertatemprana.download
+> sigue con la del 2 de noviembre de 2026 hasta el próximo despliegue.
 
 ## Cómo se publica
 
@@ -30,7 +34,7 @@
 
 ## Texto publicado
 
-*Vigente desde el 2 de noviembre de 2026.*
+*Vigente desde el 18 de diciembre de 2026.*
 
 Alerta Temprana avisa a las personas que están cerca cuando alguien denuncia la desaparición de una persona, y facilita avisar a la Policía si la ven. Es un proyecto académico desarrollado por Diego Ferrufino, responsable de los datos que se describen aquí. Contacto: dferrufinoc@gmail.com.
 
@@ -39,7 +43,7 @@ Alerta Temprana avisa a las personas que están cerca cuando alguien denuncia la
 - **Tu cuenta:** nombres y apellidos, correo, teléfono y tu contraseña, que se guarda solo como hash.
 - **Tu carnet de identidad:** para registrar tu documento pedimos una foto del carnet y una selfie. Las procesamos en nuestro servidor para leer el número y el nombre y para comparar tu rostro con el de la foto del carnet, y las descartamos en el mismo momento: no guardamos las imágenes ni ninguna medida de tu rostro. Del carnet guardamos el número solo en forma de hash y el nombre que coincidió.
 - **Tu ubicación:** la última ubicación que envía la aplicación mientras la usas, para saber si estás dentro del radio de una alerta. Cada envío reemplaza al anterior. La aplicación no usa tu ubicación en segundo plano.
-- **Las denuncias que presentas:** los datos de la persona buscada (nombre, número de carnet en hash, descripción física, vestimenta y una foto si es mayor de edad) y la zona aproximada, de alrededor de 1 km, donde se la vio por última vez. Nunca el punto exacto.
+- **Las denuncias que presentas:** los datos de la persona buscada (nombre, número de carnet en hash, descripción física, vestimenta y una foto; la de un menor de edad, solo si su madre, su padre o su tutor legal autoriza difundirla) y la zona aproximada, de alrededor de 1 km, donde se la vio por última vez. Nunca el punto exacto.
 - **Tus declaraciones juradas:** el texto que aceptaste, la frase que escribiste para firmar y la firma de tu teléfono con su clave pública. La clave privada no sale de tu teléfono.
 - **Tus teléfonos:** el identificador para enviarte notificaciones y si es Android o iPhone.
 - **Los reportes de contenido** que hagas sobre una alerta.
@@ -86,7 +90,7 @@ Toda la comunicación con el servidor va cifrada (HTTPS). Las contraseñas y los
 
 ### Menores de edad
 
-La aplicación es para mayores de 18 años. Si la persona buscada es menor de edad, su fotografía no se guarda.
+La aplicación es para mayores de 18 años. Si la persona buscada es menor de edad, su fotografía no se guarda, salvo que quien la denuncia active «Difundir su fotografía» y, al firmar la declaración jurada, declare ser su madre, su padre o su tutor legal. Esa foto se puede retirar en cualquier momento y se borra al cerrarse el caso. Si alguien difundió la foto de tu hijo o hija sin serlo, repórtala desde la alerta con **Foto de un menor sin autorización**.
 
 ### Cambios
 

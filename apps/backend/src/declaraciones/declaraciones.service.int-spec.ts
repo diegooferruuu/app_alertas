@@ -7,6 +7,8 @@ import {
   TEXTO_LEGAL_V1,
   TEXTO_LEGAL_V2,
   TEXTO_LEGAL_V3,
+  TEXTO_LEGAL_V4,
+  VERSION_FOTOGRAFIA_MENOR,
   VERSION_INICIAL,
   VERSION_REGIMEN_FALTAS,
   VERSION_SIN_FELCC,
@@ -17,7 +19,12 @@ import {
  * una aquí, la limpieza de abajo la borra de la base de pruebas y las demás
  * suites se quedan sin texto vigente.
  */
-const SEMBRADAS = [VERSION_INICIAL, VERSION_REGIMEN_FALTAS, VERSION_SIN_FELCC];
+const SEMBRADAS = [
+  VERSION_INICIAL,
+  VERSION_REGIMEN_FALTAS,
+  VERSION_SIN_FELCC,
+  VERSION_FOTOGRAFIA_MENOR,
+];
 
 describe('Texto legal versionado (integración)', () => {
   let ctx: ContextoDePruebas;
@@ -48,11 +55,15 @@ describe('Texto legal versionado (integración)', () => {
     await versiones.delete({ version: Not(In(SEMBRADAS)) });
   });
 
-  it('la migración deja vigente el texto sin la FELCC', async () => {
+  it('la migración deja vigente el texto con la fotografía de un menor', async () => {
     const vigente = await service.textoLegalVigente();
 
-    expect(vigente.version).toBe(VERSION_SIN_FELCC);
-    expect(vigente.texto).toBe(TEXTO_LEGAL_V3);
+    expect(vigente.version).toBe(VERSION_FOTOGRAFIA_MENOR);
+    expect(vigente.texto).toBe(TEXTO_LEGAL_V4);
+    // Quien activó la opción declara representar al menor, y sabe que lo
+    // difundido no se recoge.
+    expect(vigente.texto).toMatch(/soy su madre, su padre o su tutor legal/);
+    expect(vigente.texto).toMatch(/no se puede recoger/);
     // Lo que se firma no puede prometer consecuencias que el sistema ya no
     // aplica: ni puntaje, ni un número de caso que dé más alcance.
     expect(vigente.texto).not.toMatch(/reputaci[oó]n/i);
@@ -74,6 +85,7 @@ describe('Texto legal versionado (integración)', () => {
     for (const [version, texto] of [
       [VERSION_INICIAL, TEXTO_LEGAL_V1],
       [VERSION_REGIMEN_FALTAS, TEXTO_LEGAL_V2],
+      [VERSION_SIN_FELCC, TEXTO_LEGAL_V3],
     ]) {
       const anterior = await versiones.findOneByOrFail({ version });
 
@@ -138,6 +150,6 @@ describe('Texto legal versionado (integración)', () => {
 
     expect(recuperada.texto).toBe('Texto anterior');
     // Y la vigente sigue siendo la que corresponde.
-    expect((await service.textoLegalVigente()).version).toBe(VERSION_SIN_FELCC);
+    expect((await service.textoLegalVigente()).version).toBe(VERSION_FOTOGRAFIA_MENOR);
   });
 });

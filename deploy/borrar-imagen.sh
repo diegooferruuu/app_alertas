@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Borra del todo la foto de una alerta, para el material de abuso sexual
 # infantil confirmado (estándares de seguridad infantil de Google Play,
-# publicados en /seguridad-infantil).
+# publicados en /seguridad-infantil), o para la foto de un menor que alguien
+# difundió declarándose su madre, padre o tutor sin serlo (reporte
+# «Foto de un menor sin autorización»).
 #
 #   ssh oracle '~/alertas/deploy/borrar-imagen.sh <id de la alerta> "motivo"'
 #
@@ -44,7 +46,7 @@ COMMIT;
 SQL
 
 cat <<'FIN'
-Ahora denúncialo, con el id de la alerta:
+Si era material de abuso sexual infantil, denúncialo ahora, con el id de la alerta:
   · Policía Boliviana (FELCC).
   · CyberTipline del NCMEC: https://report.cybertip.org/
 FIN

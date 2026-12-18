@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsString,
   IsNumber,
   IsOptional,
@@ -157,16 +158,28 @@ export class CreateDenunciaDto {
   longitude!: number;
 
   /**
-   * Rostro visible. Obligatoria, salvo que la persona buscada sea menor de edad.
+   * Rostro visible. Obligatoria para un adulto; la de un menor, solo si se
+   * autorizó difundirla, y entonces también obligatoria.
    *
    * Opcional **aquí** y exigida en el servicio a propósito: la condición depende
-   * de otro campo del mismo cuerpo —`fecha_nacimiento`— y esa es una regla del
-   * dominio, no una comprobación de forma. Dejarla como `@IsBase64()` a secas
-   * haría imposible el caso del menor; expresarla con un validador condicional
-   * escondería en el DTO una decisión que tiene que poder leerse y probarse
-   * sola. Ver `domain/minoria-edad.ts`.
+   * de otros campos del mismo cuerpo —`fecha_nacimiento` y
+   * `fotografia_menor_autorizada`— y esa es una regla del dominio, no una
+   * comprobación de forma. Expresarla con un validador condicional escondería
+   * en el DTO una decisión que tiene que poder leerse y probarse sola. Ver
+   * `domain/minoria-edad.ts`.
    */
   @IsOptional()
   @IsBase64()
   fotografia_base64?: string;
+
+  /**
+   * «Difundir su fotografía», si la persona buscada es menor de edad. Ausente es
+   * no: la foto de un menor no sale si nadie lo decide. En la denuncia de un
+   * adulto se ignora y se guarda falso.
+   *
+   * Activarla compromete a declararse madre, padre o tutor legal al firmar.
+   */
+  @IsOptional()
+  @IsBoolean()
+  fotografia_menor_autorizada?: boolean;
 }

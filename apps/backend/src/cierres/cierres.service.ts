@@ -16,6 +16,7 @@ import {
   puedeTransicionarEstado,
 } from '../denuncias/domain/estados';
 import { revocarEmisionesPendientes } from '../alertas/revocacion';
+import { borrarFotografiaDeMenor } from '../denuncias/fotografia-de-menor';
 import { User } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
 import { SancionesService } from '../sanciones/sanciones.service';
@@ -199,8 +200,10 @@ export class CierresService {
         await denuncias.update(denunciaId, { estado: EstadoDenuncia.INVALIDADA });
       }
 
-      // 2. Se revoca lo que todavía no salió.
+      // 2. Se revoca lo que todavía no salió, y se borra la foto si es la de un
+      //    menor: cerrado el caso, ya no hay a quién buscar.
       await revocarEmisionesPendientes(manager, denunciaId, 'la persona reportada cerró la alerta');
+      await borrarFotografiaDeMenor(manager, denuncia);
 
       // 3. El registro del cierre: auditoría, y la base de la suspensión y del
       //    bloqueo de volver a denunciar a esta persona.

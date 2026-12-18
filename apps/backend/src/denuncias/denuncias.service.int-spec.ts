@@ -17,6 +17,12 @@ import { Denuncia } from './entities/denuncia.entity';
 import { FotografiaDenuncia } from './entities/fotografia-denuncia.entity';
 import { EstadoDenuncia, NivelConfianza } from './domain/estados';
 import { aZonaDeAvistamiento } from './domain/zona-avistamiento';
+import {
+  MOTIVO_FOTOGRAFIA_AUTORIZADA_FALTANTE,
+  MOTIVO_FOTOGRAFIA_SIN_AUTORIZACION,
+} from './domain/minoria-edad';
+import { contenidoSellable } from './domain/contenido-sellado';
+import { calcularHashContenido } from '../declaraciones/domain/cadena';
 import { EstadoCuenta } from '../users/domain/estado-cuenta';
 import { UsersService } from '../users/users.service';
 import { User } from '../users/entities/user.entity';
@@ -286,11 +292,11 @@ describe('DenunciasService (integración)', () => {
       ).rejects.toThrow(/chk_denuncias_nacimiento_antes_de_avistamiento/);
     });
 
-    it('se sella con la fórmula que no incluye el relato libre', async () => {
+    it('se sella con la fórmula que no incluye el relato libre y sí la autorización de la foto', async () => {
       const autor = await crearDenunciante();
       const denuncia = await service.create(autor.id, datosDeDenuncia);
 
-      expect(denuncia.version_formula_contenido).toBe(2);
+      expect(denuncia.version_formula_contenido).toBe(3);
       expect(denuncia.description).toBeNull();
     });
 
@@ -1084,6 +1090,212 @@ describe('DenunciasService (integración)', () => {
         const fotos = await service.fotografiasDe(id);
         expect(fotos).toHaveLength(1);
         expect(fotos[0].contenido).toBe(UNA_IMAGEN);
+      });
+
+      it('rechaza la foto de un menor con un mensaje que dice cómo autorizarla', async () => {
+        const autor = await crearDenunciante();
+
+        await expect(
+          service.create(autor.id, { ...datosDeMenor, fotografia_base64: UNA_IMAGEN }),
+        ).rejects.toThrow(MOTIVO_FOTOGRAFIA_SIN_AUTORIZACION);
+      });
+
+      /**
+       * «Difundir su fotografía»: la decide quien denuncia, y al firmar tiene
+       * que declararse madre, padre o tutor legal (ver las pruebas de la firma).
+       */
+      describe('con la difusión de su fotografía autorizada', () => {
+        const autorizada = { ...datosDeMenor, fotografia_menor_autorizada: true };
+
+        it('acepta la foto, la guarda y deja la autorización en la denuncia', async () => {
+          const autor = await crearDenunciante();
+
+          const denuncia = await service.create(autor.id, {
+            ...autorizada,
+            fotografia_base64: UNA_IMAGEN,
+          });
+
+          expect(denuncia.fotografia_menor_autorizada).toBe(true);
+          expect(await service.fotografiasDifundiblesDe(denuncia)).toHaveLength(1);
+        });
+
+        it('la exige: autorizar sin foto sellaría una decisión vacía', async () => {
+          const autor = await crearDenunciante();
+
+          await expect(
+            service.create(autor.id, { ...autorizada, fotografia_base64: undefined }),
+          ).rejects.toThrow(MOTIVO_FOTOGRAFIA_AUTORIZADA_FALTANTE);
+        });
+
+        it('sin pedirla, la de un menor sigue sin autorizarse: ausente es no', async () => {
+          const autor = await crearDenunciante();
+
+          const denuncia = await service.create(autor.id, {
+            ...datosDeMenor,
+            fotografia_base64: undefined,
+          });
+
+          expect(denuncia.fotografia_menor_autorizada).toBe(false);
+        });
+
+        it('en la denuncia de un adulto se guarda falsa: su foto no necesita autorización', async () => {
+          const autor = await crearDenunciante();
+
+          const denuncia = await service.create(autor.id, {
+            ...datosDeDenuncia,
+            fotografia_menor_autorizada: true,
+          });
+
+          expect(denuncia.fotografia_menor_autorizada).toBe(false);
+        });
+
+        it('se puede activar al editar, con la foto', async () => {
+          const autor = await crearDenunciante();
+          const { id } = await service.create(autor.id, {
+            ...datosDeMenor,
+            fotografia_base64: undefined,
+          });
+
+          await expect(
+            service.update(autor.id, id, { fotografia_menor_autorizada: true }),
+          ).rejects.toThrow(MOTIVO_FOTOGRAFIA_AUTORIZADA_FALTANTE);
+
+          const editada = await service.update(autor.id, id, {
+            fotografia_menor_autorizada: true,
+            fotografia_base64: UNA_IMAGEN,
+          });
+
+          expect(editada.fotografia_menor_autorizada).toBe(true);
+          expect(await service.fotografiasDe(id)).toHaveLength(1);
+        });
+
+        it('editar otro campo conserva la autorización y la foto', async () => {
+          const autor = await crearDenunciante();
+          const { id } = await service.create(autor.id, {
+            ...autorizada,
+            fotografia_base64: UNA_IMAGEN,
+          });
+
+          const editada = await service.update(autor.id, id, { calzado: 'SANDALIAS' });
+
+          expect(editada.fotografia_menor_autorizada).toBe(true);
+          expect(await service.fotografiasDe(id)).toHaveLength(1);
+        });
+
+        it('desactivarla al editar borra la foto', async () => {
+          const autor = await crearDenunciante();
+          const { id } = await service.create(autor.id, {
+            ...autorizada,
+            fotografia_base64: UNA_IMAGEN,
+          });
+
+          const editada = await service.update(autor.id, id, {
+            fotografia_menor_autorizada: false,
+          });
+
+          expect(editada.fotografia_menor_autorizada).toBe(false);
+          expect(await service.fotografiasDe(id)).toHaveLength(0);
+        });
+
+        it('retirarla sin firmar borra la foto y apaga la autorización', async () => {
+          const autor = await crearDenunciante();
+          const { id } = await service.create(autor.id, {
+            ...autorizada,
+            fotografia_base64: UNA_IMAGEN,
+          });
+
+          const { denuncia, mensaje } = await service.retirarFotografia(autor.id, id);
+
+          expect(denuncia.fotografia_menor_autorizada).toBe(false);
+          expect(await service.fotografiasDe(id)).toHaveLength(0);
+          expect(mensaje).toContain('editando la denuncia');
+        });
+
+        it('retirarla después de firmar borra la foto y deja la autorización sellada', async () => {
+          // La autorización entra en el sello: cambiarla rompería la constancia.
+          // La foto no: quitarla siempre se puede.
+          const autor = await crearDenunciante();
+          const { id } = await service.create(autor.id, {
+            ...autorizada,
+            fotografia_base64: UNA_IMAGEN,
+          });
+          await denuncias.update(id, {
+            nivel_confianza: NivelConfianza.PROVISIONAL,
+            radio_actual_m: 2000,
+            expira_en: new Date(Date.now() + 3_600_000),
+          });
+
+          const { denuncia, mensaje } = await service.retirarFotografia(autor.id, id);
+
+          expect(denuncia.fotografia_menor_autorizada).toBe(true);
+          expect(await service.fotografiasDe(id)).toHaveLength(0);
+          expect(mensaje).toContain('Ya no se puede volver a agregar');
+        });
+
+        it('solo la retira quien la presentó; para los demás no existe', async () => {
+          const autor = await crearDenunciante();
+          const otro = await crearDenunciante('otro@test.com');
+          const { id } = await service.create(autor.id, {
+            ...autorizada,
+            fotografia_base64: UNA_IMAGEN,
+          });
+
+          await expect(service.retirarFotografia(otro.id, id)).rejects.toThrow(NotFoundException);
+          expect(await service.fotografiasDe(id)).toHaveLength(1);
+        });
+
+        it('la de un adulto no se retira: su foto es obligatoria', async () => {
+          const autor = await crearDenunciante();
+          const { id } = await service.create(autor.id, datosDeDenuncia);
+
+          await expect(service.retirarFotografia(autor.id, id)).rejects.toThrow(ConflictException);
+          expect(await service.fotografiasDe(id)).toHaveLength(1);
+        });
+
+        it('«La encontramos» borra la foto del menor', async () => {
+          const autor = await crearDenunciante();
+          const { id } = await service.create(autor.id, {
+            ...autorizada,
+            fotografia_base64: UNA_IMAGEN,
+          });
+
+          await service.darPorEncontrada(autor.id, id);
+
+          expect(await service.fotografiasDe(id)).toHaveLength(0);
+        });
+
+        it('«La encontramos» conserva la foto de un adulto', async () => {
+          const autor = await crearDenunciante();
+          const { id } = await service.create(autor.id, datosDeDenuncia);
+
+          await service.darPorEncontrada(autor.id, id);
+
+          expect(await service.fotografiasDe(id)).toHaveLength(1);
+        });
+
+        it('activarla después de firmar, escribiendo en la base, cambia el sello', async () => {
+          // Lo que impide autorizar a escondidas: la constancia lo delataría.
+          const autor = await crearDenunciante();
+          const { id } = await service.create(autor.id, {
+            ...datosDeMenor,
+            fotografia_base64: undefined,
+          });
+          const conHash = () =>
+            denuncias
+              .createQueryBuilder('d')
+              .addSelect('d.ci_hash_persona_buscada')
+              .where('d.id = :id', { id })
+              .getOneOrFail();
+          const antes = await conHash();
+          const sello = calcularHashContenido(contenidoSellable(antes), antes.version_formula_contenido);
+
+          await denuncias.update(id, { fotografia_menor_autorizada: true });
+          const despues = await conHash();
+
+          expect(
+            calcularHashContenido(contenidoSellable(despues), despues.version_formula_contenido),
+          ).not.toBe(sello);
+        });
       });
     });
 

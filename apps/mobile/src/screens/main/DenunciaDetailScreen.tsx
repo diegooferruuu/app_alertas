@@ -70,6 +70,7 @@ const DenunciaDetailScreen: React.FC<{ route: any; navigation: any }> = ({
 
   const [cerrandoCaso, setCerrandoCaso] = useState(false);
   const [prolongando, setProlongando] = useState(false);
+  const [retirandoFoto, setRetirandoFoto] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -242,10 +243,71 @@ const DenunciaDetailScreen: React.FC<{ route: any; navigation: any }> = ({
     );
   };
 
+  /**
+   * Retira la foto de un menor cuya difusión se autorizó. Reducir su exposición
+   * se puede siempre; lo que no vuelve es lo que otras personas ya copiaron, y
+   * eso se dice antes.
+   */
+  const retirarFotografia = async () => {
+    setRetirandoFoto(true);
+    try {
+      const { mensaje } = await denunciaService.retirarFotografia(denuncia.id);
+      await load();
+      Alert.alert('Fotografía retirada', mensaje);
+    } catch (err) {
+      const rechazo = rechazoDe(err, {
+        titulo: 'No se pudo retirar',
+        mensaje: 'Inténtalo de nuevo.',
+      });
+      Alert.alert(rechazo.titulo, rechazo.mensaje);
+    } finally {
+      setRetirandoFoto(false);
+    }
+  };
+
+  const confirmarRetirarFotografia = () => {
+    Alert.alert(
+      '¿Retirar la fotografía?',
+      editable
+        ? 'Dejará de estar en la denuncia y se borrará. Podrás volver a agregarla editándola, mientras no la firmes.'
+        : 'Dejará de mostrarse en la alerta y en su ficha pública, y se borrará. La alerta sigue con la descripción física.\n\nNo se puede volver a agregar, y las copias que otras personas ya hayan hecho no se pueden recoger.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Retirar', style: 'destructive', onPress: retirarFotografia },
+      ],
+    );
+  };
+
   const impedimentoFirmar = editable ? impedimentoPara(situacion, 'firmar declaraciones') : null;
   const impedimentoProlongar = impedimentoPara(situacion, 'prolongar alertas');
   const fotografia = primeraFotografia(denuncia);
   const date = new Date(denuncia.created_at).toLocaleString();
+
+  // La foto de un menor, autorizada por quien la presentó: solo él la ve aquí
+  // con la opción de retirarla.
+  // `Boolean`: una cadena vacía suelta dentro de un View rompe en React Native.
+  const bloqueRetirarFoto = isOwner && denuncia.fotografia_menor_autorizada && Boolean(fotografia) && (
+    <View style={styles.ownerActions}>
+      <TouchableOpacity
+        style={styles.retirarFotoButton}
+        onPress={confirmarRetirarFotografia}
+        disabled={retirandoFoto}
+      >
+        {retirandoFoto ? (
+          <ActivityIndicator size="small" color="#B32C24" />
+        ) : (
+          <>
+            <Ionicons name="eye-off-outline" size={18} color="#B32C24" />
+            <Text style={styles.retirarFotoText}>Retirar la fotografía</Text>
+          </>
+        )}
+      </TouchableOpacity>
+      <Text style={styles.firmarAyuda}>
+        Autorizaste difundir su fotografía porque es menor de edad. Puedes retirarla
+        cuando quieras; al cerrarse el caso se borra sola.
+      </Text>
+    </View>
+  );
 
   const bloqueProlongar = isOwner && seDifundio && abierta && (
     <View style={styles.prolongar}>
@@ -431,6 +493,8 @@ const DenunciaDetailScreen: React.FC<{ route: any; navigation: any }> = ({
           </View>
         )}
 
+        {bloqueRetirarFoto}
+
         {admiteAvistamiento && (
           <View style={styles.ownerActions}>
             <TouchableOpacity
@@ -564,6 +628,17 @@ const styles = StyleSheet.create({
     borderColor: '#0E7247',
   },
   encontradaText: { color: '#0E7247', fontWeight: '700' },
+  retirarFotoButton: {
+    flexDirection: 'row',
+    gap: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 13,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#B32C24',
+  },
+  retirarFotoText: { color: '#B32C24', fontWeight: '700' },
   editButton: {
     flexDirection: 'row',
     gap: 6,

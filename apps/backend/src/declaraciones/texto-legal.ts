@@ -156,3 +156,59 @@ Podré prolongar la alerta hasta tres veces, sin que se vuelva a notificar a nad
 Entiendo que esta alerta no reemplaza la denuncia ante la Policía, que corresponde presentar en la FELCC.
 
 Declaro haber leído íntegramente este texto antes de aceptarlo.`;
+
+/**
+ * Cuarta versión: la fotografía de un menor (2026-12-18).
+ *
+ * Agrega la cláusula con la que quien denuncia, como madre, padre o tutor
+ * legal, autoriza difundir la foto de la persona buscada menor de edad. Es
+ * condicional —«si…»— para que el texto siga siendo uno solo para todos: a
+ * quien no activó la opción no le obliga a nada. Lo demás es idéntico a la v3.
+ *
+ * La v1, la v2 y la v3 **no se tocan nunca**: hay declaraciones firmadas que
+ * las referencian.
+ */
+export const VERSION_FOTOGRAFIA_MENOR = 'v4';
+
+export const TEXTO_LEGAL_V4 = `DECLARACIÓN JURADA DE DENUNCIA POR DESAPARICIÓN
+
+Declaro bajo juramento ser {{VINCULO}} de la persona que reporto como desaparecida, y que los datos que he consignado en esta denuncia son verdaderos.
+
+RESPONSABILIDAD PENAL
+
+Conozco que presentar una denuncia falsa constituye un delito conforme a la legislación boliviana y acarrea responsabilidad penal. Entiendo que esta declaración puede ser presentada como prueba ante una autoridad competente.
+
+REGISTRO PERMANENTE DE MI IDENTIDAD
+
+Acepto que mi identidad, el documento con el que registré mi cuenta y el vínculo que acabo de declarar queden asociados de forma permanente e inalterable a esta denuncia.
+
+Comprendo que la persona a la que reporto puede solicitar una constancia con estos datos, y que esa constancia le será entregada sin necesidad de que justifique su solicitud. Acepto esta atribución como condición para que la alerta se difunda.
+
+CONSECUENCIAS DENTRO DEL SISTEMA
+
+Entiendo que la persona reportada puede cerrar esta alerta en cualquier momento, declarando que está bien o que esta denuncia es falsa, y que en ambos casos la alerta dejará de difundirse de inmediato.
+
+Si declara que está bien, no recibiré ninguna sanción. Podrá decidir, además, si puedo volver a denunciarla.
+
+Si declara que esta denuncia es falsa:
+
+1. Recibiré una falta, que quedará registrada de forma permanente.
+2. No podré volver a denunciar a esa persona.
+3. Durante siete días no podré registrar, firmar ni prolongar denuncias, y las demás alertas que tenga en difusión dejarán de difundirse.
+4. Si dos personas distintas declaran falsas denuncias mías, mi cuenta será suspendida y mi documento quedará bloqueado para volver a registrarse.
+
+Comprendo que estas consecuencias son automáticas y que no existe una instancia administradora ante la cual apelar.
+
+ALCANCE DE LA DIFUSIÓN
+
+Entiendo que esta denuncia se difundirá mediante una notificación a las personas que se encuentren en la zona del último lugar conocido, que ese alcance es limitado y que la alerta caducará por sí sola al cumplirse el plazo establecido.
+
+Podré prolongar la alerta hasta tres veces, sin que se vuelva a notificar a nadie. Cada vez que la prolongue declararé, bajo este mismo juramento, que la persona sigue sin aparecer.
+
+Entiendo que esta alerta no reemplaza la denuncia ante la Policía, que corresponde presentar en la FELCC.
+
+FOTOGRAFÍA DE UNA PERSONA MENOR DE EDAD
+
+Si la persona que reporto es menor de edad y activé «Difundir su fotografía», declaro que soy su madre, su padre o su tutor legal, y autorizo que su fotografía se muestre en la alerta y en su ficha pública. Entiendo que lo que se difunde no se puede recoger: podré retirar la fotografía en cualquier momento, pero no las copias que otras personas ya hayan hecho. Al cerrarse el caso, la fotografía se borrará.
+
+Declaro haber leído íntegramente este texto antes de aceptarlo.`;

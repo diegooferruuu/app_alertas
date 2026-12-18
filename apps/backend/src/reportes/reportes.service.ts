@@ -12,6 +12,7 @@ const ETIQUETA_MOTIVO: Record<MotivoDeReporte, string> = {
   imagen_inapropiada: 'Imagen inapropiada',
   contenido_ofensivo: 'Contenido ofensivo',
   no_es_una_desaparicion: 'No es una desaparición',
+  menor_sin_autorizacion: 'Foto de un menor sin autorización',
   otro: 'Otro',
 };
 
@@ -118,6 +119,16 @@ export class ReportesService {
           ? [
               '',
               'Si es abuso sexual infantil, bórrala del todo y denúncialo:',
+              `  ssh oracle '~/alertas/deploy/borrar-imagen.sh ${denunciaId} "motivo"'`,
+            ].join('\n')
+          : null,
+        // La foto de un menor que alguien difundió declarándose su
+        // representante: si quien reporta lo es de verdad, se borra.
+        dto.motivo === 'menor_sin_autorizacion'
+          ? [
+              '',
+              'Quien reporta dice ser la madre, el padre o el tutor del menor, y que no autorizó difundir su foto.',
+              'Si se confirma, bórrala del todo (la declaración falsa queda atribuida a quien la firmó):',
               `  ssh oracle '~/alertas/deploy/borrar-imagen.sh ${denunciaId} "motivo"'`,
             ].join('\n')
           : null,

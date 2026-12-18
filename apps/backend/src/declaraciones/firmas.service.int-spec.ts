@@ -221,6 +221,79 @@ describe('Acto de firma de la declaración jurada (integración)', () => {
     });
   });
 
+  /**
+   * La foto de un menor la autoriza quien lo representa, y es al firmar cuando
+   * se declara el vínculo.
+   */
+  describe('la fotografía de un menor', () => {
+    const DE_UN_MENOR = new Date(new Date().getFullYear() - 10, 3, 4).toISOString().slice(0, 10);
+
+    const deUnMenor = async (autorId: string, autorizada: boolean) => {
+      const denuncia = await crearDenuncia(autorId);
+      await denuncias.update(denuncia.id, {
+        fecha_nacimiento: DE_UN_MENOR,
+        fotografia_menor_autorizada: autorizada,
+        version_formula_contenido: 3,
+      });
+      return denuncia;
+    };
+
+    it('con la foto autorizada, un hermano no firma: ni se sella ni se difunde', async () => {
+      const autor = await crearDenunciante();
+      const denuncia = await deUnMenor(autor.id, true);
+
+      await expect(
+        firmar(
+          autor.id,
+          denuncia.id,
+          firmaValida({ vinculo_declarado: VinculoDeclarado.HERMANO_A }) as never,
+        ),
+      ).rejects.toThrow(/su madre, su padre o su tutor legal/);
+
+      expect(await registros.count()).toBe(0);
+      const despues = await denuncias.findOneByOrFail({ id: denuncia.id });
+      expect(despues.nivel_confianza).toBe(NivelConfianza.REGISTRADA);
+    });
+
+    it('su tutor legal sí, y la autorización queda en el contenido sellado', async () => {
+      const autor = await crearDenunciante();
+      const denuncia = await deUnMenor(autor.id, true);
+
+      await firmar(
+        autor.id,
+        denuncia.id,
+        firmaValida({ vinculo_declarado: VinculoDeclarado.TUTOR_LEGAL }) as never,
+      );
+
+      const sellada = await denuncias
+        .createQueryBuilder('d')
+        .addSelect('d.ci_hash_persona_buscada')
+        .where('d.id = :id', { id: denuncia.id })
+        .getOneOrFail();
+      const [registro] = await firmas.deLaDenuncia(denuncia.id);
+      expect(contenidoSellable(sellada).fotografia_menor_autorizada).toBe('SI');
+      expect(registro.hash_contenido_denuncia).toBe(
+        calcularHashContenido(contenidoSellable(sellada), 3),
+      );
+      expect(sellada.nivel_confianza).toBe(NivelConfianza.PROVISIONAL);
+    });
+
+    it('sin la autorización, cualquier vínculo firma la denuncia de un menor', async () => {
+      // Denunciar la desaparición de un hermano se puede; decidir sobre su
+      // imagen, no. Sin foto no hay nada que decidir.
+      const autor = await crearDenunciante();
+      const denuncia = await deUnMenor(autor.id, false);
+
+      await firmar(
+        autor.id,
+        denuncia.id,
+        firmaValida({ vinculo_declarado: VinculoDeclarado.HERMANO_A }) as never,
+      );
+
+      expect(await registros.count()).toBe(1);
+    });
+  });
+
   describe('comprobación del nombre escrito', () => {
     it('acepta el nombre sin tildes y con mayúsculas distintas', async () => {
       const autor = await crearDenunciante();

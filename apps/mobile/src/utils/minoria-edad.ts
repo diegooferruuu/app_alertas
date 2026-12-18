@@ -1,5 +1,7 @@
 /**
- * Si la persona buscada es menor de edad, la alerta no lleva fotografía.
+ * Si la persona buscada es menor de edad, la alerta no lleva fotografía, salvo
+ * que quien denuncia active «Difundir su fotografía». Al firmar tendrá que
+ * declararse su madre, su padre o su tutor legal.
  *
  * **Copia deliberada de la regla del servidor** (`denuncias/domain/minoria-edad.ts`),
  * que es la que manda. Aquí solo sirve para que el formulario no ofrezca algo
@@ -36,3 +38,13 @@ export const esMenorDeEdad = (
   if (!yaCumplio) edad -= 1;
   return edad < MAYORIA_DE_EDAD;
 };
+
+/**
+ * Si la denuncia admite fotografía: la de un adulto siempre; la de un menor,
+ * solo con la autorización. Cuando la admite, la foto es obligatoria.
+ */
+export const fotografiaAdmitida = (
+  nacimiento: Date | null | undefined,
+  autorizada: boolean,
+  referencia: Date = new Date(),
+): boolean => autorizada || !esMenorDeEdad(nacimiento, referencia);

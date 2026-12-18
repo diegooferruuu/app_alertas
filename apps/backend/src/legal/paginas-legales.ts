@@ -13,13 +13,14 @@ import { escaparHtml } from '../denuncias/ficha-publica';
  *  - el avistamiento no llega al servidor (I2): `usos_canal_avistamiento` solo
  *    guarda el canal, la alerta y el minuto;
  *  - lo que se borra y lo que queda al eliminar: `CuentasService`;
- *  - la alerta de un menor no lleva foto: `DenunciasService.fotografiaPermitida`;
+ *  - la foto de un menor, solo si su madre, padre o tutor la autoriza:
+ *    `DenunciasService.fotografiaPermitida` y `FirmasService`;
  *  - el único texto libre es el nombre: `CreateDenunciaDto`;
  *  - una imagen se borra del todo, no solo se oculta: `deploy/borrar-imagen.sh`.
  */
 
 /** Cuándo cambió por última vez lo que dicen estas páginas. */
-export const VIGENTE_DESDE = '2 de noviembre de 2026';
+export const VIGENTE_DESDE = '18 de diciembre de 2026';
 
 const ESTILOS = `
   :root { --fondo: #f3f4f6; --hoja: #ffffff; --texto: #16181d; --suave: #5b6270;
@@ -100,7 +101,7 @@ export const htmlPoliticaDePrivacidad = (correo: string): string =>
 <li><strong>Tu cuenta:</strong> nombres y apellidos, correo, teléfono y tu contraseña, que se guarda solo como hash.</li>
 <li><strong>Tu carnet de identidad:</strong> para registrar tu documento pedimos una foto del carnet y una selfie. Las procesamos en nuestro servidor para leer el número y el nombre y para comparar tu rostro con el de la foto del carnet, y las descartamos en el mismo momento: no guardamos las imágenes ni ninguna medida de tu rostro. Del carnet guardamos el número solo en forma de hash y el nombre que coincidió.</li>
 <li><strong>Tu ubicación:</strong> la última ubicación que envía la aplicación mientras la usas, para saber si estás dentro del radio de una alerta. Cada envío reemplaza al anterior. La aplicación no usa tu ubicación en segundo plano.</li>
-<li><strong>Las denuncias que presentas:</strong> los datos de la persona buscada (nombre, número de carnet en hash, descripción física, vestimenta y una foto si es mayor de edad) y la zona aproximada, de alrededor de 1 km, donde se la vio por última vez. Nunca el punto exacto.</li>
+<li><strong>Las denuncias que presentas:</strong> los datos de la persona buscada (nombre, número de carnet en hash, descripción física, vestimenta y una foto; la de un menor de edad, solo si su madre, su padre o su tutor legal autoriza difundirla) y la zona aproximada, de alrededor de 1 km, donde se la vio por última vez. Nunca el punto exacto.</li>
 <li><strong>Tus declaraciones juradas:</strong> el texto que aceptaste, la frase que escribiste para firmar y la firma de tu teléfono con su clave pública. La clave privada no sale de tu teléfono.</li>
 <li><strong>Tus teléfonos:</strong> el identificador para enviarte notificaciones y si es Android o iPhone.</li>
 <li><strong>Los reportes de contenido</strong> que hagas sobre una alerta.</li>
@@ -133,7 +134,7 @@ ${queSeBorraYQueQueda()}
 <p>Toda la comunicación con el servidor va cifrada (HTTPS). Las contraseñas y los números de carnet se guardan como hash, y las declaraciones juradas forman una cadena que permite detectar si alguien alteró una.</p>
 
 <h2>Menores de edad</h2>
-<p>La aplicación es para mayores de 18 años. Si la persona buscada es menor de edad, su fotografía no se guarda.</p>
+<p>La aplicación es para mayores de 18 años. Si la persona buscada es menor de edad, su fotografía no se guarda, salvo que quien la denuncia active «Difundir su fotografía» y, al firmar la declaración jurada, declare ser su madre, su padre o su tutor legal. Esa foto se puede retirar en cualquier momento y se borra al cerrarse el caso. Si alguien difundió la foto de tu hijo o hija sin serlo, repórtala desde la alerta con <strong>Foto de un menor sin autorización</strong>.</p>
 
 <h2>Cambios</h2>
 <p>Si esta política cambia, la nueva versión se publica en esta misma dirección con su fecha.</p>
@@ -186,7 +187,7 @@ export const htmlSeguridadInfantil = (correo: string): string =>
 
 <h2>Cómo está hecha la aplicación</h2>
 <ul>
-<li><strong>La alerta de un menor de edad no lleva fotografía.</strong> El servidor rechaza la foto si la fecha de nacimiento es la de un menor.</li>
+<li><strong>La alerta de un menor de edad no lleva fotografía, salvo que la autorice quien lo representa.</strong> El servidor rechaza la foto de un menor si no se activó «Difundir su fotografía», y solo acepta firmar esa autorización a quien se declara su madre, su padre o su tutor legal, bajo juramento y con su identidad registrada. La foto se puede retirar en cualquier momento y se borra al cerrarse el caso.</li>
 <li><strong>No hay chat ni mensajes entre usuarios, ni perfiles públicos.</strong> Nadie puede escribirle a otra persona desde la aplicación. Quien ve a la persona buscada avisa a la Policía desde su propio teléfono.</li>
 <li><strong>El único texto libre es el nombre de la persona buscada.</strong> La descripción física, la vestimenta y las circunstancias se eligen de listas cerradas.</li>
 <li><strong>Nadie publica de forma anónima.</strong> Cada alerta queda atribuida a una cuenta con documento de identidad registrado, bajo una declaración jurada firmada desde su teléfono.</li>
@@ -195,7 +196,7 @@ export const htmlSeguridadInfantil = (correo: string): string =>
 
 <h2>Cómo reportarlo</h2>
 <ul>
-<li><strong>Desde la aplicación, sin salir de ella:</strong> abre la alerta, toca <strong>Reportar contenido inapropiado</strong> y elige <strong>Imagen inapropiada</strong>. Puedes agregar un detalle.</li>
+<li><strong>Desde la aplicación, sin salir de ella:</strong> abre la alerta, toca <strong>Reportar contenido inapropiado</strong> y elige <strong>Imagen inapropiada</strong>, o <strong>Foto de un menor sin autorización</strong> si eres su madre, su padre o su tutor y no la autorizaste. Puedes agregar un detalle.</li>
 <li><strong>Por correo:</strong> ${enlaceDeCorreo(correo, 'Seguridad infantil')}.</li>
 <li><strong>Si un menor está en peligro inmediato,</strong> llama a la Policía al 110 antes que nada.</li>
 </ul>
@@ -214,7 +215,7 @@ export const htmlSeguridadInfantil = (correo: string): string =>
 
 <h2 lang="en">Summary in English</h2>
 <div lang="en">
-<p>Alerta Temprana, by Diego Ferrufino, has zero tolerance for child sexual abuse and exploitation (CSAE) and child sexual abuse material (CSAM). Alerts about minors cannot carry a photo, there is no user-to-user messaging, and every alert is tied to an account with a registered ID document. Users report content in the app (<em>Reportar contenido inapropiado</em>) or by email. Confirmed CSAM is deleted from our systems and reported to the Bolivian Police and to NCMEC's CyberTipline. Child safety contact: Diego Ferrufino, ${enlaceDeCorreo(correo)}.</p>
+<p>Alerta Temprana, by Diego Ferrufino, has zero tolerance for child sexual abuse and exploitation (CSAE) and child sexual abuse material (CSAM). Alerts about minors carry no photo unless the reporting user declares, under oath and tied to their registered ID, to be the child's parent or legal guardian; that photo can be withdrawn at any time and is deleted when the case closes. There is no user-to-user messaging, and every alert is tied to an account with a registered ID document. Users report content in the app (<em>Reportar contenido inapropiado</em>) or by email. Confirmed CSAM is deleted from our systems and reported to the Bolivian Police and to NCMEC's CyberTipline. Child safety contact: Diego Ferrufino, ${enlaceDeCorreo(correo)}.</p>
 </div>
 </article>
 <footer>Alerta Temprana · ${enlaceDeCorreo(correo)}</footer>`

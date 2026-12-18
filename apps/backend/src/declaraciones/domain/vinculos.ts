@@ -41,3 +41,20 @@ export const tieneAlcanceReducido = (vinculo: VinculoDeclarado): boolean =>
   vinculo === VinculoDeclarado.TERCERO_NO_FAMILIAR;
 
 export const VINCULOS_VALIDOS = Object.values(VinculoDeclarado);
+
+/**
+ * Quienes pueden autorizar que se difunda la fotografía de un menor: quienes lo
+ * representan legalmente. Un hermano, otro familiar o una persona allegada
+ * pueden denunciar su desaparición, pero no decidir sobre su imagen.
+ *
+ * Lo comprueba el servidor al firmar; la aplicación usa `representa_al_menor`
+ * de la lista de vínculos para ofrecer solo estos.
+ */
+export const VINCULOS_QUE_REPRESENTAN_AL_MENOR: readonly VinculoDeclarado[] = [
+  VinculoDeclarado.MADRE,
+  VinculoDeclarado.PADRE,
+  VinculoDeclarado.TUTOR_LEGAL,
+];
+
+export const representaAlMenor = (vinculo: VinculoDeclarado): boolean =>
+  VINCULOS_QUE_REPRESENTAN_AL_MENOR.includes(vinculo);

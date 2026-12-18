@@ -2,7 +2,6 @@ import { Controller, Get, NotFoundException, Param, Req, Res } from '@nestjs/com
 import { Request, Response } from 'express';
 import { DenunciasService } from './denuncias.service';
 import { Denuncia } from './entities/denuncia.entity';
-import { esMenorDeEdad } from './domain/minoria-edad';
 import {
   htmlDeFicha,
   htmlFichaNoDisponible,
@@ -100,18 +99,17 @@ export class FichasController {
   }
 
   /**
-   * La primera foto, si es una imagen reconocible y la persona no es menor.
+   * La primera foto, si es una imagen reconocible y se puede difundir: la de un
+   * adulto, o la de un menor cuya difusión autorizó quien lo representa.
    *
-   * La foto de un menor no debería existir —la base no la admite—, pero la
-   * ficha no depende de eso: es la única ruta del sistema que la sirve sin
-   * sesión.
+   * La foto de un menor sin autorización no debería existir —no se admite al
+   * guardarla—, pero la ficha no depende de eso: es la única ruta del sistema
+   * que la sirve sin sesión.
    */
   private async fotoDe(
     denuncia: Denuncia,
   ): Promise<{ bytes: Buffer; tipo: TipoDeImagen } | null> {
-    if (esMenorDeEdad(denuncia.fecha_nacimiento)) return null;
-
-    const [primera] = await this.denunciasService.fotografiasDe(denuncia.id);
+    const [primera] = await this.denunciasService.fotografiasDifundiblesDe(denuncia);
     if (!primera?.contenido) return null;
 
     const bytes = Buffer.from(primera.contenido, 'base64');

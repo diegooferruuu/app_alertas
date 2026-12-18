@@ -173,7 +173,7 @@ export class Denuncia {
    *
    * La columna sobrevive porque su contenido está sellado en el hash de las
    * denuncias ya firmadas: borrarla volvería inverificables constancias ya
-   * emitidas. Las denuncias nuevas la dejan nula y sellan con la fórmula 2.
+   * emitidas. Las denuncias nuevas la dejan nula y sellan sin ella.
    */
   @Column({ type: 'text', nullable: true })
   description!: string | null;
@@ -182,7 +182,8 @@ export class Denuncia {
    * Qué fórmula se usó para sellar el contenido de esta denuncia.
    *
    * La 1 sella cinco campos e incluye `description`; la 2 sella los campos
-   * descriptivos cerrados y la excluye. Vive en la denuncia y no en cada
+   * descriptivos cerrados y la excluye; la 3 agrega la autorización de difundir
+   * la foto de un menor. Vive en la denuncia y no en cada
    * declaración porque describe la forma del contenido declarado: si dependiera
    * de la declaración, una corroboración firmada después de la migración sellaría
    * distinto que la original de la misma denuncia, y la constancia dejaría de
@@ -291,6 +292,19 @@ export class Denuncia {
    */
   @OneToMany(() => FotografiaDenuncia, (foto) => foto.denuncia)
   fotografias!: FotografiaDenuncia[];
+
+  /**
+   * Si quien denunció autorizó difundir la fotografía de la persona buscada,
+   * que es menor de edad. Falso en toda otra denuncia, también en la de un
+   * adulto: su foto no necesita autorización.
+   *
+   * Entra en el contenido sellado (fórmula 3), y firmar con este campo en
+   * verdadero exige declararse madre, padre o tutor legal. Retirar la foto
+   * después no lo apaga: queda como lo que se declaró. Ver
+   * `domain/minoria-edad.ts`.
+   */
+  @Column({ type: 'boolean', default: false })
+  fotografia_menor_autorizada!: boolean;
 
   /**
    * Cuánto respaldo tiene el caso. Nace REGISTRADA: existe pero no se difunde.

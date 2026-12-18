@@ -20,6 +20,12 @@ const MOTIVOS: Array<{ motivo: MotivoDeReporte; titulo: string; detalle: string 
     detalle: 'La foto es obscena, violenta, sexualiza a un menor o no muestra a una persona.',
   },
   {
+    motivo: 'menor_sin_autorizacion',
+    titulo: 'Foto de un menor sin autorización',
+    detalle:
+      'Eres su madre, su padre o su tutor legal y no autorizaste que se difunda su foto.',
+  },
+  {
     motivo: 'contenido_ofensivo',
     titulo: 'Contenido ofensivo',
     detalle: 'El nombre o la descripción insultan o acosan a alguien.',

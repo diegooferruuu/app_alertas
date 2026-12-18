@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsString,
   IsOptional,
   IsBase64,
@@ -127,4 +128,12 @@ export class UpdateDenunciaDto {
   @IsOptional()
   @IsBase64()
   fotografia_base64?: string;
+
+  /**
+   * Activar o desactivar «Difundir su fotografía». Desactivarla borra la foto
+   * del menor; activarla exige que haya una. Ausente, queda como estaba.
+   */
+  @IsOptional()
+  @IsBoolean()
+  fotografia_menor_autorizada?: boolean;
 }

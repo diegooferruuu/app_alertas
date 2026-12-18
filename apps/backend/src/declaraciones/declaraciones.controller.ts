@@ -6,7 +6,7 @@ import { ProlongarAlertaDto } from './dto/prolongar-alerta.dto';
 import { RegistrarClaveDto } from './dto/registrar-clave.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { ETIQUETA_VINCULO, VINCULOS_VALIDOS } from './domain/vinculos';
+import { ETIQUETA_VINCULO, VINCULOS_VALIDOS, representaAlMenor } from './domain/vinculos';
 
 @Controller('declaraciones')
 @UseGuards(JwtAuthGuard)
@@ -39,12 +39,15 @@ export class DeclaracionesController {
    *
    * Los sirve el servidor para que la aplicación no mantenga su propia copia:
    * una lista desincronizada dejaría elegir un valor que el servidor rechaza.
+   * Por lo mismo dice cuáles pueden autorizar la foto de un menor: la app
+   * ofrece solo esos cuando la denuncia la lleva.
    */
   @Get('vinculos')
   vinculos() {
     return VINCULOS_VALIDOS.map((valor) => ({
       valor,
       etiqueta: ETIQUETA_VINCULO[valor],
+      representa_al_menor: representaAlMenor(valor),
     }));
   }
 

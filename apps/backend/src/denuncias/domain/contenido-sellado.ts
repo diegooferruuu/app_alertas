@@ -67,4 +67,7 @@ export const contenidoSellable = (denuncia: Denuncia): ContenidoDenuncia => ({
   condicion_relevante: unirMultiple(denuncia.condicion_relevante),
   latitude: comoCoordenada(denuncia.latitude),
   longitude: comoCoordenada(denuncia.longitude),
+  // Solo lo mira la fórmula 3. `SI` o `NO`, nunca vacío: una autorización no
+  // puede quedar ambigua en el sello.
+  fotografia_menor_autorizada: denuncia.fotografia_menor_autorizada ? 'SI' : 'NO',
 });

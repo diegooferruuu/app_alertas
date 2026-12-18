@@ -78,7 +78,7 @@ export class DenunciasController {
   @Get(':id')
   async findOne(@CurrentUser() user: any, @Param('id', ParseUUIDPipe) id: string) {
     const denuncia = await this.denunciasService.findVisiblePara(user.userId, id);
-    const fotografias = await this.denunciasService.fotografiasDe(id);
+    const fotografias = await this.denunciasService.fotografiasDifundiblesDe(denuncia);
     const oculta = await this.denunciasService.estaOculta(id);
     return conOcultamiento({ ...vistaPublica(denuncia, user.userId), fotografias }, oculta);
   }
@@ -100,6 +100,19 @@ export class DenunciasController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const { denuncia, mensaje } = await this.denunciasService.darPorEncontrada(user.userId, id);
+    return { ...vistaPublica(denuncia, user.userId), mensaje };
+  }
+
+  /**
+   * Retira la fotografía de un menor cuya difusión autorizó quien la presentó.
+   * Se puede siempre, también después de firmar.
+   */
+  @Post(':id/retirar-fotografia')
+  async retirarFotografia(
+    @CurrentUser() user: any,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const { denuncia, mensaje } = await this.denunciasService.retirarFotografia(user.userId, id);
     return { ...vistaPublica(denuncia, user.userId), mensaje };
   }
 

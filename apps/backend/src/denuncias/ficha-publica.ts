@@ -4,7 +4,7 @@ import { codigoDeCaso } from './domain/codigo-de-caso';
 import {
   aFechaLocal,
   edadEn,
-  esMenorDeEdad,
+  fotografiaAdmitida,
   MOTIVO_SIN_FOTOGRAFIA,
 } from './domain/minoria-edad';
 import {
@@ -40,7 +40,8 @@ import {
  *  - nada de quien presentó la denuncia (I8);
  *  - nada del avistamiento: el enlace es el mismo para toda la alerta, así que
  *    abrirlo no le dice al servidor que alguien vio a la persona (I2);
- *  - la foto de un menor, que tampoco existe en la base;
+ *  - la foto de un menor, salvo que quien lo representa haya autorizado
+ *    difundirla: sin esa autorización, tampoco existe en la base;
  *  - ningún script, para poder servirla con una política que los prohíbe.
  *
  * Todo es función pura: el controlador busca los datos y esto arma el texto.
@@ -54,6 +55,7 @@ export type DenunciaDeFicha = Pick<
   | 'estado'
   | 'expira_en'
   | 'fecha_nacimiento'
+  | 'fotografia_menor_autorizada'
   | 'sexo'
   | 'estatura_rango'
   | 'contextura'
@@ -296,7 +298,7 @@ export const htmlDeFicha = (d: DenunciaDeFicha, contexto: ContextoDeFicha): stri
   const foto = urlFoto
     ? `<img src="${escaparHtml(urlFoto)}" alt="${escaparHtml(nombre ? `Fotografía de ${nombre}` : 'Fotografía de la persona buscada')}">`
     : `<p class="sin-foto">${escaparHtml(
-        esMenorDeEdad(d.fecha_nacimiento, ahora)
+        !fotografiaAdmitida(d.fecha_nacimiento, d.fotografia_menor_autorizada, ahora)
           ? MOTIVO_SIN_FOTOGRAFIA
           : contexto.contenidoOculto
             ? FOTOGRAFIA_OCULTA

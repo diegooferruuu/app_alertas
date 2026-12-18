@@ -16,6 +16,7 @@ const denuncia = (cambios: Partial<DenunciaDeFicha> = {}): DenunciaDeFicha => ({
   estado: EstadoDenuncia.ACTIVA,
   expira_en: new Date('2026-10-09T12:00:00.000Z'),
   fecha_nacimiento: '1962-05-14',
+  fotografia_menor_autorizada: false,
   sexo: 'FEMENINO',
   estatura_rango: 'DE_150_A_160',
   contextura: 'DELGADA',
@@ -110,6 +111,27 @@ describe('Ficha pública de una alerta', () => {
     expect(html).toContain(MOTIVO_SIN_FOTOGRAFIA);
     expect(html).not.toContain('og:image');
     expect(html).not.toContain('<img');
+  });
+
+  it('la foto de un menor autorizada por quien lo representa se muestra como la de un adulto', () => {
+    const html = htmlDeFicha(
+      denuncia({ fecha_nacimiento: '2016-03-01', fotografia_menor_autorizada: true }),
+      { urlFoto: URL_FOTO, ahora: AHORA },
+    );
+
+    expect(html).toContain(`<img src="${URL_FOTO}"`);
+    expect(html).toContain(`<meta property="og:image" content="${URL_FOTO}">`);
+    expect(html).not.toContain(MOTIVO_SIN_FOTOGRAFIA);
+  });
+
+  it('si quien la autorizó la retiró, no dice que un menor no lleva foto: dice que no la tiene', () => {
+    const html = htmlDeFicha(
+      denuncia({ fecha_nacimiento: '2016-03-01', fotografia_menor_autorizada: true }),
+      { urlFoto: null, ahora: AHORA },
+    );
+
+    expect(html).not.toContain(MOTIVO_SIN_FOTOGRAFIA);
+    expect(html).toContain('Sin fotografía.');
   });
 
   it('una vencida avisa que ya no se difunde, sin dar a entender que la persona apareció', () => {

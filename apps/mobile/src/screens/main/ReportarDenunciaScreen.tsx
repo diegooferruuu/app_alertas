@@ -14,7 +14,8 @@ import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import { prepararParaEnviar } from '../../services/imagenes';
-import { esMenorDeEdad } from '../../utils/minoria-edad';
+import { esMenorDeEdad, fotografiaAdmitida } from '../../utils/minoria-edad';
+import { DifundirFotografiaMenor } from '../../components/DifundirFotografiaMenor';
 import {
   SelectorDeUbicacion,
   Coordenadas,
@@ -77,21 +78,31 @@ const ReportarDenunciaScreen: React.FC<{ navigation: any }> = ({ navigation }) =
   const [condiciones, setCondiciones] = useState<string[]>([]);
 
   const [photo, setPhoto] = useState<string | null>(null);
+  // «Difundir su fotografía»: solo cuenta si la persona es menor.
+  const [fotoAutorizada, setFotoAutorizada] = useState(false);
 
   /**
-   * La alerta de un menor de edad no lleva fotografía.
+   * La alerta de un menor de edad no lleva fotografía, salvo que se autorice
+   * difundirla.
    *
    * Se deriva de la fecha en vez de guardarse en su propio estado: así no puede
    * quedar desfasada respecto del campo que la determina.
    */
   const esMenor = esMenorDeEdad(fechaNacimiento);
+  const admiteFoto = fotografiaAdmitida(fechaNacimiento, esMenor && fotoAutorizada);
 
   // Si la fecha se corrige a la de un menor **después** de haber elegido la
-  // foto, hay que soltarla. Si no, quedaría en memoria, invisible en pantalla,
-  // y el envío la mandaría igual.
+  // foto, o se desactiva la autorización, hay que soltarla. Si no, quedaría en
+  // memoria, invisible en pantalla, y el envío la mandaría igual.
   useEffect(() => {
-    if (esMenor && photo) setPhoto(null);
-  }, [esMenor, photo]);
+    if (!admiteFoto && photo) setPhoto(null);
+  }, [admiteFoto, photo]);
+
+  // Una autorización dada para un menor no se arrastra si la fecha pasa a ser
+  // la de un adulto y vuelve: se decide otra vez.
+  useEffect(() => {
+    if (!esMenor && fotoAutorizada) setFotoAutorizada(false);
+  }, [esMenor, fotoAutorizada]);
   // La ubicación ya no se toma sola del GPS: se elige. Tomarla del teléfono
   // difundía la alerta alrededor de quien denuncia y no de donde se vio a la
   // persona buscada, que es lo único que sirve para que alguien la reconozca.
@@ -175,9 +186,11 @@ const ReportarDenunciaScreen: React.FC<{ navigation: any }> = ({ navigation }) =
         condicion_relevante: condiciones.length > 0 ? condiciones : undefined,
         latitude: coords!.lat,
         longitude: coords!.lng,
-        // Un menor va sin retrato. El servidor rechaza el campo si llega, así
-        // que mandarlo sería un error garantizado.
-        fotografia_base64: esMenor ? undefined : photo!,
+        // Un menor va sin retrato salvo que se autorice. El servidor rechaza el
+        // campo si llega sin la autorización, así que mandarlo sería un error
+        // garantizado.
+        fotografia_base64: admiteFoto ? photo! : undefined,
+        ...(esMenor && fotoAutorizada ? { fotografia_menor_autorizada: true } : {}),
       });
       // La firma es lo que difunde: se ofrece en el mismo paso, en vez de dejar a
       // quien denuncia buscando su denuncia en el perfil. Reemplaza al formulario
@@ -244,8 +257,10 @@ const ReportarDenunciaScreen: React.FC<{ navigation: any }> = ({ navigation }) =
     if (!prendaInferior) return 'Falta la prenda de la parte de abajo.';
     if (!colorInferior) return 'Falta el color de la prenda de abajo.';
     if (!circunstancia) return 'Falta la circunstancia de la desaparición.';
-    if (!esMenor && !photo) {
-      return 'La fotografía es obligatoria: sin imagen la alerta no sirve para reconocer.';
+    if (admiteFoto && !photo) {
+      return esMenor
+        ? 'Activaste «Difundir su fotografía»: agrega la foto, o desactiva la opción.'
+        : 'La fotografía es obligatoria: sin imagen la alerta no sirve para reconocer.';
     }
     if (!coords) return 'Falta indicar dónde se la vio por última vez.';
     return null;
@@ -500,20 +515,14 @@ const ReportarDenunciaScreen: React.FC<{ navigation: any }> = ({ navigation }) =
       <Text style={styles.seccion}>Fotografía y lugar</Text>
 
       {/*
-        * Con un menor no se muestra el control deshabilitado sino un aviso que
-        * explica: un botón en gris invita a intentarlo y deja a la persona
-        * buscando qué le falta. Además dice qué ocurre en su lugar, para que no
-        * parezca que la denuncia queda incompleta.
+        * Con un menor no se muestra el control deshabilitado sino la opción de
+        * autorizar su foto, con lo que ocurre si no se autoriza: un botón en
+        * gris invita a intentarlo y deja a la persona buscando qué le falta.
         */}
-      {esMenor ? (
-        <View style={styles.avisoMenor}>
-          <Ionicons name="shield-checkmark-outline" size={20} color="#8F5600" />
-          <Text style={styles.avisoMenorTexto}>
-            Como la persona buscada es menor de edad, la alerta no lleva
-            fotografía. Se difundirá con la descripción física que completaste.
-          </Text>
-        </View>
-      ) : (
+      {esMenor && (
+        <DifundirFotografiaMenor autorizada={fotoAutorizada} onChange={setFotoAutorizada} />
+      )}
+      {admiteFoto && (
         <>
           <Text style={styles.label}>Fotografía (obligatoria, rostro visible)</Text>
           {photo ? (
@@ -609,22 +618,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#eef4ff',
   },
   confirmarTexto: { color: '#007AFF', fontWeight: '600' },
-  avisoMenor: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    backgroundColor: '#FFF8EC',
-    borderWidth: 1,
-    borderColor: '#F0DCB8',
-    borderRadius: 10,
-    padding: 14,
-  },
-  avisoMenorTexto: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#8F5600',
-  },
   photoButton: {
     flexDirection: 'row',
     alignItems: 'center',

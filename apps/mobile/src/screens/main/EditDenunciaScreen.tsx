@@ -13,7 +13,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { prepararParaEnviar } from '../../services/imagenes';
-import { esMenorDeEdad } from '../../utils/minoria-edad';
+import { esMenorDeEdad, fotografiaAdmitida } from '../../utils/minoria-edad';
+import { DifundirFotografiaMenor } from '../../components/DifundirFotografiaMenor';
 import denunciaService, {
   Denuncia,
   primeraFotografia,
@@ -74,10 +75,18 @@ const EditDenunciaScreen: React.FC<{ route: any; navigation: any }> = ({
     denuncia.condicion_relevante ?? [],
   );
 
-  // La denuncia de un menor no lleva fotografía. La fecha de nacimiento no se
-  // edita en esta pantalla, así que basta leerla del caso.
+  // La denuncia de un menor no lleva fotografía, salvo que se autorice. La
+  // fecha de nacimiento no se edita en esta pantalla, así que basta leerla del
+  // caso.
   const esMenor = esMenorDeEdad(
     denuncia.fecha_nacimiento ? new Date(denuncia.fecha_nacimiento) : null,
+  );
+  const [fotoAutorizada, setFotoAutorizada] = useState(
+    denuncia.fotografia_menor_autorizada ?? false,
+  );
+  const admiteFoto = fotografiaAdmitida(
+    denuncia.fecha_nacimiento ? new Date(denuncia.fecha_nacimiento) : null,
+    esMenor && fotoAutorizada,
   );
 
   const fotografiaOriginal = primeraFotografia(denuncia);
@@ -103,6 +112,13 @@ const EditDenunciaScreen: React.FC<{ route: any; navigation: any }> = ({
       Alert.alert('Falta el nombre', 'Ingresa el nombre de la persona desaparecida.');
       return;
     }
+    if (esMenor && fotoAutorizada && !photo) {
+      Alert.alert(
+        'Falta la foto',
+        'Activaste «Difundir su fotografía»: agrega la foto, o desactiva la opción.',
+      );
+      return;
+    }
 
     setSaving(true);
     try {
@@ -125,9 +141,14 @@ const EditDenunciaScreen: React.FC<{ route: any; navigation: any }> = ({
         ...(calzado ? { calzado } : {}),
         ...(circunstancia ? { circunstancia } : {}),
         ...(condiciones.length > 0 ? { condicion_relevante: condiciones } : {}),
+        // La autorización, solo si cambió. Desactivarla borra la foto en el
+        // servidor; activarla va con la foto nueva.
+        ...(esMenor && fotoAutorizada !== denuncia.fotografia_menor_autorizada
+          ? { fotografia_menor_autorizada: fotoAutorizada }
+          : {}),
         // La foto solo se envía si cambió: reenviar la misma imagen la
         // reescribiría sin motivo, y son cientos de kilobytes.
-        ...(photo && photo !== fotografiaOriginal
+        ...(admiteFoto && photo && photo !== fotografiaOriginal
           ? { fotografia_base64: photo }
           : {}),
       });
@@ -245,15 +266,12 @@ const EditDenunciaScreen: React.FC<{ route: any; navigation: any }> = ({
       />
 
       <Text style={styles.label}>Foto</Text>
-      {esMenor ? (
-        <View style={styles.avisoMenor}>
-          <Ionicons name="shield-checkmark-outline" size={20} color="#8F5600" />
-          <Text style={styles.avisoMenorTexto}>
-            Como la persona buscada es menor de edad, la alerta no lleva
-            fotografía. Se difunde con su descripción física.
-          </Text>
+      {esMenor && (
+        <View style={admiteFoto ? styles.difundirConFoto : undefined}>
+          <DifundirFotografiaMenor autorizada={fotoAutorizada} onChange={setFotoAutorizada} />
         </View>
-      ) : photo ? (
+      )}
+      {!admiteFoto ? null : photo ? (
         <View style={styles.photoWrap}>
           <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.photo} />
           <TouchableOpacity style={styles.photoChange} onPress={pickPhoto}>
@@ -307,17 +325,7 @@ const styles = StyleSheet.create({
     color: '#1a1a1a',
     backgroundColor: '#fafafa',
   },
-  avisoMenor: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    backgroundColor: '#FFF8EC',
-    borderWidth: 1,
-    borderColor: '#F0DCB8',
-    borderRadius: 10,
-    padding: 14,
-  },
-  avisoMenorTexto: { flex: 1, fontSize: 14, lineHeight: 20, color: '#8F5600' },
+  difundirConFoto: { marginBottom: 12 },
   photoButton: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,20 +1,28 @@
 /**
- * Mayoría de edad de la persona buscada, y qué se puede difundir de un menor.
+ * Mayoría de edad de la persona buscada, y cuándo puede difundirse la
+ * fotografía de un menor.
  *
- * La regla del sistema es una sola: **la alerta de un menor de edad no lleva
- * fotografía.** La imagen de un niño difundida por un canal abierto llega a
- * cualquiera que esté en la zona, no solo a quien podría reconocerlo, y esa
- * difusión no se puede deshacer: retirar la alerta no retira las copias.
+ * **Por defecto, la alerta de un menor de edad no lleva fotografía.** La imagen
+ * de un niño difundida por un canal abierto llega a cualquiera que esté en la
+ * zona, no solo a quien podría reconocerlo, y esa difusión no se puede
+ * deshacer: retirar la alerta no retira las copias.
  *
- * Se prohíbe **adjuntarla**, no solo mostrarla. Una fotografía que nunca entró
- * al sistema no se puede filtrar, ni exponer por un fallo de permisos, ni queda
- * pendiente de purgar más adelante. La alternativa —guardarla y ocultarla—
- * traslada el problema a que ningún endpoint futuro se equivoque, que es una
- * garantía mucho más débil.
+ * La excepción la decide quien representa al menor, no el sistema: quien
+ * denuncia puede activar «Difundir su fotografía», y al firmar la declaración
+ * jurada tiene que declararse su madre, su padre o su tutor legal
+ * (`representaAlMenor`). La autorización entra en el contenido sellado
+ * (fórmula 3), así que queda atribuida a esa identidad igual que el resto de lo
+ * declarado. Sin ella, la foto de un menor se rechaza al recibirla, no se
+ * guarda y se oculta: una fotografía que nunca entró al sistema no se puede
+ * filtrar ni exponer por un fallo de permisos.
  *
- * El costo es real y hay que decirlo: sin retrato, reconocer a un menor depende
- * de la descripción física. Es la contrapartida deliberada de no difundir su
- * imagen.
+ * Lo que se autorizó se puede reducir siempre: quien denunció puede retirar la
+ * foto en cualquier momento, también después de firmar, y al cerrarse el caso
+ * se borra sola. La foto no forma parte del contenido sellado, así que
+ * retirarla no rompe la constancia.
+ *
+ * El costo de no difundirla es real y hay que decirlo: sin retrato, reconocer a
+ * un menor depende de la descripción física.
  */
 
 /** Años cumplidos a partir de los cuales la persona no es menor. */
@@ -79,6 +87,27 @@ export const aFechaLocal = (valor: Date | string): Date => {
   return new Date(anio, (mes ?? 1) - 1, dia ?? 1);
 };
 
-/** Mensaje único, para que la app y el servidor digan exactamente lo mismo. */
+/**
+ * Si la denuncia admite fotografía: la de un adulto siempre; la de un menor,
+ * solo si quien denuncia autorizó difundirla.
+ */
+export const fotografiaAdmitida = (
+  nacimiento: Date | string | null | undefined,
+  autorizada: boolean,
+  referencia: Date = new Date(),
+): boolean => autorizada || !esMenorDeEdad(nacimiento, referencia);
+
+/**
+ * Lo que dice la alerta de un menor que no lleva foto: la ficha pública y el
+ * formulario de la app usan este texto.
+ */
 export const MOTIVO_SIN_FOTOGRAFIA =
   'La persona buscada es menor de edad, así que la alerta no lleva fotografía. Se difundirá con la descripción física.';
+
+/** Llegó la foto de un menor sin la autorización. */
+export const MOTIVO_FOTOGRAFIA_SIN_AUTORIZACION =
+  'La persona buscada es menor de edad: su fotografía solo se difunde si activas «Difundir su fotografía», y solo puede hacerlo su madre, su padre o su tutor legal. Activa la opción o quita la foto.';
+
+/** Se autorizó difundir la foto de un menor, pero no hay foto. */
+export const MOTIVO_FOTOGRAFIA_AUTORIZADA_FALTANTE =
+  'Activaste «Difundir su fotografía», pero falta la foto. Agrégala o desactiva la opción.';

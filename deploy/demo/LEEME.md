@@ -87,6 +87,26 @@ En cada celular de la exposición:
 2. Instalar el APK desde el enlace del build `demo` de EAS.
 3. Entrar con una cuenta `@demo.bo` y aceptar notificaciones y ubicación.
 
+## La fotografía de un menor
+
+Por defecto, la alerta de un menor no lleva foto: es el caso de Kevin. Quien
+denuncia puede autorizarla, y para mostrarlo:
+
+1. Con una cuenta `@demo.bo`, una denuncia nueva con la fecha de nacimiento de
+   un menor. En lugar de la foto aparece «Difundir su fotografía», apagada.
+2. Al encenderla, la app pide confirmar: solo puede autorizarlo la madre, el
+   padre o el tutor legal, y lo difundido no se puede recoger. Desde ahí la
+   foto es obligatoria.
+3. Al firmar, solo se ofrecen Madre, Padre y Tutor legal, y el texto legal (v4)
+   trae la cláusula «Fotografía de una persona menor de edad». El servidor
+   rechaza la firma con cualquier otro vínculo.
+4. La alerta sale con la foto, también en la ficha pública. En su detalle,
+   quien la presentó tiene «Retirar la fotografía»; desde otra cuenta,
+   «Reportar contenido» ofrece «Foto de un menor sin autorización».
+
+`renovar.sh` borra esa denuncia, con su foto: es una denuncia nueva de una
+cuenta `@demo.bo`.
+
 ## Volver a cargar los datos desde cero
 
 En el Mac, con Docker abierto:

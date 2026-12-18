@@ -151,10 +151,38 @@ export const ORDEN_CONTENIDO_POR_VERSION: Record<number, readonly string[]> = {
     'latitude',
     'longitude',
   ],
+  // La 2 más la autorización de difundir la foto de un menor. Va sellada porque
+  // es una decisión de quien denuncia, atribuida a su identidad como el resto:
+  // si no entrara, se podría activar después de firmar sin que la cadena lo
+  // notara. La foto misma sigue fuera del sello: retirarla debe poder hacerse
+  // siempre sin romper la constancia.
+  3: [
+    'nombre_persona_buscada',
+    'ci_hash_persona_buscada',
+    'fecha_nacimiento',
+    'sexo',
+    'estatura_rango',
+    'contextura',
+    'color_piel',
+    'color_cabello',
+    'color_ojos',
+    'senas_particulares',
+    'ultimo_avistamiento_en',
+    'prenda_superior',
+    'color_prenda_superior',
+    'prenda_inferior',
+    'color_prenda_inferior',
+    'calzado',
+    'circunstancia',
+    'condicion_relevante',
+    'latitude',
+    'longitude',
+    'fotografia_menor_autorizada',
+  ],
 };
 
 /** La versión con la que se sellan las denuncias nuevas. */
-export const VERSION_FORMULA_ACTUAL = 2;
+export const VERSION_FORMULA_ACTUAL = 3;
 
 export const ordenDeContenido = (version: number): readonly string[] => {
   const orden = ORDEN_CONTENIDO_POR_VERSION[version];

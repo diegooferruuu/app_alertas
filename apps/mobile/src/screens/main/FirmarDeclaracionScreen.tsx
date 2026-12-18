@@ -39,7 +39,10 @@ const FirmarDeclaracionScreen: React.FC<{ route: any; navigation: any }> = ({
   // Todo viene de la pantalla anterior, donde se eligió el vínculo y se leyó el
   // texto con él. `hashTextoLegal` y `vinculo` entran en lo que firma el
   // teléfono; `etiquetaVinculo` es cómo se nombró en el texto.
-  const { denunciaId, versionId, hashTextoLegal, vinculo, etiquetaVinculo } = route.params;
+  // `autorizaFotoDeMenor`: la denuncia autoriza difundir la foto de un menor,
+  // y firmar es confirmarlo. La autorización ya va en el contenido sellado.
+  const { denunciaId, versionId, hashTextoLegal, vinculo, etiquetaVinculo, autorizaFotoDeMenor } =
+    route.params;
   const { user } = useAuth();
 
   const [nombreEscrito, setNombreEscrito] = useState('');
@@ -134,7 +137,9 @@ const FirmarDeclaracionScreen: React.FC<{ route: any; navigation: any }> = ({
   const confirmar = () => {
     Alert.alert(
       '¿Firmar la declaración?',
-      `Declaras bajo juramento ser ${etiquetaVinculo} de la persona que reportas.\n\nTu identidad quedará asociada de forma permanente a esta denuncia y la alerta empezará a difundirse.\n\nPara firmar te pediremos desbloquear el teléfono.`,
+      `Declaras bajo juramento ser ${etiquetaVinculo} de la persona que reportas${
+        autorizaFotoDeMenor ? ', y autorizas difundir su fotografía' : ''
+      }.\n\nTu identidad quedará asociada de forma permanente a esta denuncia y la alerta empezará a difundirse.\n\nPara firmar te pediremos desbloquear el teléfono.`,
       [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Firmar', style: 'destructive', onPress: firmar },
@@ -152,7 +157,13 @@ const FirmarDeclaracionScreen: React.FC<{ route: any; navigation: any }> = ({
         <Text style={styles.resumenTexto}>
           Declaras bajo juramento ser{' '}
           <Text style={styles.resumenVinculo}>{etiquetaVinculo}</Text> de la persona
-          que reportas.
+          que reportas
+          {autorizaFotoDeMenor ? (
+            <>
+              , y <Text style={styles.resumenVinculo}>autorizas difundir su fotografía</Text>
+            </>
+          ) : null}
+          .
         </Text>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Text style={styles.cambiar}>Cambiar</Text>

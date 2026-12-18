@@ -20,6 +20,7 @@ import { firmaValida, mensajeAFirmar, mensajeDeProlongacion } from './domain/fir
 import { DeclaracionesService } from './declaraciones.service';
 import {
   VinculoDeclarado,
+  representaAlMenor,
   tieneAlcanceReducido,
 } from './domain/vinculos';
 import {
@@ -31,6 +32,7 @@ import {
 import { Denuncia } from '../denuncias/entities/denuncia.entity';
 import { contenidoSellable } from '../denuncias/domain/contenido-sellado';
 import { NivelConfianza, EstadoDenuncia } from '../denuncias/domain/estados';
+import { esMenorDeEdad } from '../denuncias/domain/minoria-edad';
 import { UsersService } from '../users/users.service';
 import { estaSuspendida } from '../users/domain/estado-cuenta';
 import { nombreEscritoCoincide } from '../verification/domain/nombres';
@@ -168,6 +170,32 @@ export class FirmasService {
       throw new ConflictException('Esta denuncia ya no se puede firmar');
     }
     return { hash_contenido_denuncia: FirmasService.hashContenidoDe(denuncia) };
+  }
+
+  /**
+   * La foto de un menor solo la autoriza quien lo representa.
+   *
+   * Es aquí, al firmar, porque el vínculo se declara recién ahora. El texto v4
+   * dice que quien activó la opción declara ser madre, padre o tutor legal; sin
+   * esta comprobación, un hermano podría firmarlo declarándose hermano, y el
+   * sello mostraría una autorización que nadie con derecho a darla dio.
+   *
+   * Si la persona ya cumplió dieciocho, su foto es la de un adulto y no hace
+   * falta autorización de nadie.
+   */
+  private static verificarQuienAutorizaLaFotografia(
+    denuncia: Denuncia,
+    vinculo: VinculoDeclarado,
+  ): void {
+    if (
+      denuncia.fotografia_menor_autorizada &&
+      esMenorDeEdad(denuncia.fecha_nacimiento) &&
+      !representaAlMenor(vinculo)
+    ) {
+      throw new BadRequestException(
+        'Esta denuncia autoriza difundir la fotografía de un menor, y solo puede hacerlo su madre, su padre o su tutor legal. Elige tu vínculo, o edita la denuncia y desactiva «Difundir su fotografía».',
+      );
+    }
   }
 
   private static hashContenidoDe(denuncia: Denuncia): string {
@@ -344,6 +372,7 @@ export class FirmasService {
       if (denuncia.nivel_confianza !== NivelConfianza.REGISTRADA) {
         throw new ConflictException('Esta denuncia ya fue declarada bajo juramento');
       }
+      FirmasService.verificarQuienAutorizaLaFotografia(denuncia, vinculo);
 
       // Antes de sellar, para no dejar una declaración firmada sin efecto.
       await this.verificarLimiteDeAlertas(manager, userId);

@@ -1,4 +1,4 @@
-import { edadEn, esMenorDeEdad, MAYORIA_DE_EDAD } from './minoria-edad';
+import { edadEn, esMenorDeEdad, fotografiaAdmitida, MAYORIA_DE_EDAD } from './minoria-edad';
 
 /**
  * La regla que decide si una alerta puede llevar el retrato de quien busca.
@@ -81,6 +81,26 @@ describe('minoría de edad de la persona buscada', () => {
         referencia.getDate(),
       );
       expect(esMenorDeEdad(justoEnElUmbral, referencia)).toBe(false);
+    });
+  });
+
+  describe('si la denuncia admite fotografía', () => {
+    it('la de un adulto, siempre: su foto no necesita autorización', () => {
+      expect(fotografiaAdmitida('1990-05-20', false, HOY)).toBe(true);
+    });
+
+    it('la de un menor, no: por defecto la alerta no lleva su foto', () => {
+      expect(fotografiaAdmitida('2015-06-20', false, HOY)).toBe(false);
+    });
+
+    it('la de un menor, sí, si quien denuncia autorizó difundirla', () => {
+      expect(fotografiaAdmitida('2015-06-20', true, HOY)).toBe(true);
+    });
+
+    it('sin fecha se trata como adulto, como en toda la regla', () => {
+      // Si la ausencia contara como menor sin autorización, omitir la fecha
+      // sería la forma de crear una alerta sin retrato.
+      expect(fotografiaAdmitida(null, false, HOY)).toBe(true);
     });
   });
 });

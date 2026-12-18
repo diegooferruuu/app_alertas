@@ -15,6 +15,12 @@ describe('ReportarContenidoDto', () => {
     });
   });
 
+  it('acepta «foto de un menor sin autorización»: la salida de quien de verdad lo representa', async () => {
+    await expect(validar({ motivo: 'menor_sin_autorizacion' })).resolves.toMatchObject({
+      motivo: 'menor_sin_autorizacion',
+    });
+  });
+
   it('no existe «la denuncia es falsa»: eso solo lo declara la persona reportada', async () => {
     await expect(validar({ motivo: 'denuncia_falsa' })).rejects.toThrow(BadRequestException);
   });

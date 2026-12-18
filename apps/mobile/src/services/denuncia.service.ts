@@ -53,6 +53,11 @@ export interface Denuncia {
    */
   fotografias?: Array<{ id: string; contenido: string }>;
   /**
+   * Si quien la presentó autorizó difundir la foto de la persona buscada, que
+   * es menor de edad. Falso en la de un adulto. Ver `utils/minoria-edad`.
+   */
+  fotografia_menor_autorizada: boolean;
+  /**
    * Si la foto y el relato se ocultaron tras un reporte de contenido. A quien
    * no la presentó, el servidor ya no se los manda; a quien la presentó, sí.
    */
@@ -77,6 +82,7 @@ export type MotivoDeReporte =
   | 'imagen_inapropiada'
   | 'contenido_ofensivo'
   | 'no_es_una_desaparicion'
+  | 'menor_sin_autorizacion'
   | 'otro';
 
 /**
@@ -112,11 +118,13 @@ export interface CreateDenunciaPayload {
   latitude: number;
   longitude: number;
   /**
-   * Obligatoria, salvo que la persona buscada sea menor de edad: su alerta no
-   * lleva retrato. Ver `utils/minoria-edad`; el servidor impone la misma regla
-   * y rechaza el campo si llega en ese caso.
+   * Obligatoria para un adulto. La de un menor, solo con
+   * `fotografia_menor_autorizada`, y entonces también obligatoria. Ver
+   * `utils/minoria-edad`; el servidor impone la misma regla.
    */
   fotografia_base64?: string;
+  /** «Difundir su fotografía», si la persona buscada es menor. Ausente es no. */
+  fotografia_menor_autorizada?: boolean;
 }
 
 /**
@@ -192,6 +200,8 @@ export interface UpdateDenunciaPayload {
   circunstancia?: string;
   condicion_relevante?: string[];
   fotografia_base64?: string;
+  /** Desactivarla borra la foto del menor; activarla exige que haya una. */
+  fotografia_menor_autorizada?: boolean;
 }
 
 class DenunciaService {
@@ -235,6 +245,17 @@ class DenunciaService {
   async darPorEncontrada(id: string): Promise<Denuncia & { mensaje: string }> {
     const response = await apiClient.post<Denuncia & { mensaje: string }>(
       `/denuncias/${id}/encontrada`,
+    );
+    return response.data;
+  }
+
+  /**
+   * Retira la foto de un menor cuya difusión se autorizó: deja de verse y se
+   * borra. Se puede siempre, también después de firmar.
+   */
+  async retirarFotografia(id: string): Promise<Denuncia & { mensaje: string }> {
+    const response = await apiClient.post<Denuncia & { mensaje: string }>(
+      `/denuncias/${id}/retirar-fotografia`,
     );
     return response.data;
   }
@@ -297,6 +318,11 @@ export interface TextoLegal {
 export interface Vinculo {
   valor: string;
   etiqueta: string;
+  /**
+   * Si puede autorizar la foto de un menor: madre, padre o tutor legal. Lo dice
+   * el servidor, que es quien lo comprueba al firmar.
+   */
+  representa_al_menor: boolean;
 }
 
 export interface FirmarPayload {

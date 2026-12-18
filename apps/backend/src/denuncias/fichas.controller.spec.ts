@@ -5,6 +5,7 @@ import { DenunciasService } from './denuncias.service';
 import { Denuncia } from './entities/denuncia.entity';
 import { EstadoDenuncia, NivelConfianza } from './domain/estados';
 import { FOTOGRAFIA_OCULTA } from './ficha-publica';
+import { fotografiaAdmitida } from './domain/minoria-edad';
 
 const ID = '5c3f0d7e-1111-4a2b-9c3d-123456789abc';
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
@@ -17,6 +18,7 @@ const visible = (cambios: Partial<Denuncia> = {}): Partial<Denuncia> => ({
   nivel_confianza: NivelConfianza.PROVISIONAL,
   expira_en: new Date(Date.now() + 3_600_000),
   fecha_nacimiento: '1962-05-14',
+  fotografia_menor_autorizada: false,
   sexo: 'FEMENINO',
   estatura_rango: null,
   contextura: null,
@@ -40,13 +42,21 @@ const visible = (cambios: Partial<Denuncia> = {}): Partial<Denuncia> => ({
 /**
  * El servicio, con la denuncia que «existe» y sus fotos. Sin denuncia, todo es
  * «no encontrada». `contenidoOculto`: si su foto se ocultó tras un reporte.
+ *
+ * `fotografiasDifundiblesDe` aplica la regla real del menor sobre las fotos que
+ * «existen»: es lo que prueba que la ficha no sirve la de un menor sin
+ * autorización aunque esté en la base.
  */
-const servicio = (denuncia: object | null, fotos: Buffer[] = [], contenidoOculto = false) => ({
+const servicio = (denuncia: Partial<Denuncia> | null, fotos: Buffer[] = [], contenidoOculto = false) => ({
   fichaPublica: jest.fn(async () => {
     if (!denuncia) throw new NotFoundException('Denuncia no encontrada');
     return denuncia;
   }),
-  fotografiasDe: jest.fn(async () => fotos.map((f) => ({ contenido: f.toString('base64') }))),
+  fotografiasDifundiblesDe: jest.fn(async (d: Denuncia) =>
+    fotografiaAdmitida(d.fecha_nacimiento, d.fotografia_menor_autorizada)
+      ? fotos.map((f) => ({ contenido: f.toString('base64') }))
+      : [],
+  ),
   estaOculta: jest.fn(async () => contenidoOculto),
 });
 
@@ -151,11 +161,19 @@ describe('FichasController', () => {
     expect(res.cuerpo).toEqual(JPEG);
   });
 
-  it('no sirve la foto de un menor aunque exista', async () => {
+  it('no sirve la foto de un menor sin autorización aunque exista', async () => {
     const menor = visible({ fecha_nacimiento: '2016-03-01' });
 
     expect((await pedirFoto(servicio(menor, [JPEG]))).estado).toBe(404);
     expect((await abrirFicha(servicio(menor, [JPEG]))).cuerpo).not.toContain('og:image');
+  });
+
+  it('sirve la foto de un menor si quien lo representa autorizó difundirla', async () => {
+    // También en la vista previa de WhatsApp: es por donde circula la alerta.
+    const autorizada = visible({ fecha_nacimiento: '2016-03-01', fotografia_menor_autorizada: true });
+
+    expect((await pedirFoto(servicio(autorizada, [JPEG]))).estado).toBe(200);
+    expect((await abrirFicha(servicio(autorizada, [JPEG]))).cuerpo).toContain('og:image');
   });
 
   it('un contenido que no es imagen cuenta como «sin foto»', async () => {

@@ -191,6 +191,25 @@ describe('Cadena de hashes del paquete probatorio', () => {
       );
     });
 
+    it('la fórmula 3 sella la autorización de difundir la foto de un menor', () => {
+      // Activarla después de firmar, escribiendo directo en la base, tiene que
+      // romper el sello: es una decisión atribuida a quien firmó.
+      const sinAutorizar = { ...contenido, fotografia_menor_autorizada: 'NO' };
+      const autorizada = { ...contenido, fotografia_menor_autorizada: 'SI' };
+      expect(calcularHashContenido(autorizada, 3)).not.toBe(
+        calcularHashContenido(sinAutorizar, 3),
+      );
+    });
+
+    it('la fórmula 2 no mira la autorización: las firmadas antes siguen verificando', () => {
+      const sinAutorizar = { ...contenido, fotografia_menor_autorizada: 'NO' };
+      const autorizada = { ...contenido, fotografia_menor_autorizada: 'SI' };
+      expect(calcularHashContenido(autorizada, 2)).toBe(
+        calcularHashContenido(sinAutorizar, 2),
+      );
+      expect(calcularHashContenido(sinAutorizar, 2)).toBe(calcularHashContenido(contenido, 2));
+    });
+
     it('una versión de fórmula inexistente falla en vez de sellar cualquier cosa', () => {
       expect(() => calcularHashContenido(contenido, 99)).toThrow(/versión 99/);
     });

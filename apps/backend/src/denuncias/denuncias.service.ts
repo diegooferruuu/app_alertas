@@ -20,7 +20,13 @@ import {
 } from './domain/estados';
 import { normalizarMultiple } from './domain/descripcion-fisica';
 import { aZonaDeAvistamiento } from './domain/zona-avistamiento';
-import { esMenorDeEdad, MOTIVO_SIN_FOTOGRAFIA } from './domain/minoria-edad';
+import {
+  esMenorDeEdad,
+  fotografiaAdmitida,
+  MOTIVO_FOTOGRAFIA_AUTORIZADA_FALTANTE,
+  MOTIVO_FOTOGRAFIA_SIN_AUTORIZACION,
+} from './domain/minoria-edad';
+import { borrarFotografiaDeMenor } from './fotografia-de-menor';
 import { VERSION_FORMULA_ACTUAL } from '../declaraciones/domain/cadena';
 import { UsersService } from '../users/users.service';
 import { User } from '../users/entities/user.entity';
@@ -88,16 +94,24 @@ export class DenunciasService {
 
     this.rechazarAvistamientoFuturo(dto.ultimo_avistamiento_en);
 
-    // Un menor no lleva fotografía; cualquier otra persona sí, y ahora que el
-    // DTO la acepta ausente hay que exigirla aquí. Sin esta línea, omitir el
-    // campo sería la forma de crear denuncias sin retrato.
+    // Un menor no lleva fotografía, salvo que quien denuncia autorice
+    // difundirla; cualquier otra persona sí. Cuando la foto se admite es
+    // obligatoria, y como el DTO la acepta ausente hay que exigirla aquí: sin
+    // esto, omitir el campo sería la forma de crear denuncias sin retrato.
+    const autorizada = this.autorizacionEfectiva(
+      dto.fecha_nacimiento,
+      dto.fotografia_menor_autorizada,
+    );
     const fotografia = this.fotografiaPermitida(
       dto.fecha_nacimiento,
+      autorizada,
       dto.fotografia_base64,
     );
-    if (fotografia === undefined && !esMenorDeEdad(dto.fecha_nacimiento)) {
+    if (fotografia === undefined && fotografiaAdmitida(dto.fecha_nacimiento, autorizada)) {
       throw new BadRequestException(
-        'La fotografía es obligatoria: sin imagen la alerta no sirve para reconocer',
+        autorizada
+          ? MOTIVO_FOTOGRAFIA_AUTORIZADA_FALTANTE
+          : 'La fotografía es obligatoria: sin imagen la alerta no sirve para reconocer',
       );
     }
 
@@ -137,6 +151,7 @@ export class DenunciasService {
           calzado: dto.calzado ?? null,
           circunstancia: dto.circunstancia,
           condicion_relevante: normalizarMultiple(dto.condicion_relevante),
+          fotografia_menor_autorizada: autorizada,
           latitude: zona.latitude,
           longitude: zona.longitude,
           nivel_confianza: NivelConfianza.REGISTRADA,
@@ -195,12 +210,17 @@ export class DenunciasService {
   }
 
   /**
-   * Deja una sola fotografía por denuncia.
-   *
-   * La tabla admite varias —una desaparición suele tener más de una imagen—,
-   * pero el formulario actual envía una. Reemplazar en lugar de acumular evita
-   * que editar dos veces deje fotos huérfanas de versiones anteriores.
+   * La autorización que vale para esta fecha de nacimiento: solo la de un
+   * menor. A un adulto no le hace falta, y guardarla verdadera en su denuncia
+   * sellaría una autorización que no autoriza nada.
    */
+  private autorizacionEfectiva(
+    fechaNacimiento: string | Date | null | undefined,
+    pedida: boolean | undefined,
+  ): boolean {
+    return pedida === true && esMenorDeEdad(fechaNacimiento);
+  }
+
   /**
    * Decide si una denuncia puede llevar fotografía, y lo impone.
    *
@@ -213,21 +233,25 @@ export class DenunciasService {
    */
   private fotografiaPermitida(
     fechaNacimiento: string | Date | null | undefined,
+    autorizada: boolean,
     recibida: string | undefined,
   ): string | undefined {
-    if (!esMenorDeEdad(fechaNacimiento)) {
-      return recibida;
+    // Mandar la foto de un menor sin autorización no se ignora en silencio:
+    // quien la envió tiene que enterarse de que no se guardó, o creerá que la
+    // alerta lleva retrato.
+    if (recibida !== undefined && !fotografiaAdmitida(fechaNacimiento, autorizada)) {
+      throw new BadRequestException(MOTIVO_FOTOGRAFIA_SIN_AUTORIZACION);
     }
-
-    // Mandar la foto de un menor no se ignora en silencio: quien la envió tiene
-    // que enterarse de que no se guardó, o creerá que la alerta lleva retrato.
-    if (recibida !== undefined) {
-      throw new BadRequestException(MOTIVO_SIN_FOTOGRAFIA);
-    }
-
-    return undefined;
+    return recibida;
   }
 
+  /**
+   * Deja una sola fotografía por denuncia.
+   *
+   * La tabla admite varias —una desaparición suele tener más de una imagen—,
+   * pero el formulario actual envía una. Reemplazar en lugar de acumular evita
+   * que editar dos veces deje fotos huérfanas de versiones anteriores.
+   */
   private async reemplazarFotografia(
     contenido: string,
     denunciaId: string,
@@ -254,6 +278,66 @@ export class DenunciasService {
       .where('foto.denuncia_id = :denunciaId', { denunciaId })
       .orderBy('foto.creada_en', 'ASC')
       .getMany();
+  }
+
+  /**
+   * Las fotografías que se pueden mostrar de esta denuncia: ninguna si es de un
+   * menor sin autorización.
+   *
+   * Esa foto no debería existir —no se admite al guardarla y se borra si la
+   * fecha pasa a ser de un menor—, pero las rutas que sirven imágenes no
+   * dependen de eso. Se mira al servir, con la edad de hoy.
+   */
+  async fotografiasDifundiblesDe(denuncia: Denuncia): Promise<FotografiaDenuncia[]> {
+    if (!fotografiaAdmitida(denuncia.fecha_nacimiento, denuncia.fotografia_menor_autorizada)) {
+      return [];
+    }
+    return this.fotografiasDe(denuncia.id);
+  }
+
+  /**
+   * Retira la fotografía de un menor: deja de verse en la app y en la ficha, y
+   * se borra de la base.
+   *
+   * Reducir la exposición de un menor se permite siempre: antes y después de
+   * firmar, con la alerta difundiéndose o vencida. La foto no entra en el
+   * contenido sellado, así que la constancia sigue verificando. Lo que no
+   * vuelve atrás es lo ya difundido: las copias que otras personas hayan hecho
+   * quedan donde estén, y por eso la app lo advierte antes de autorizarla.
+   *
+   * Sin firmar, además se apaga la autorización: la denuncia vuelve a ser la de
+   * un menor sin foto, y se puede volver a activar editándola. Firmada, la
+   * autorización queda como se declaró y la foto ya no se puede volver a poner.
+   *
+   * Para cualquiera que no sea su autor, responde como si no existiera.
+   */
+  async retirarFotografia(userId: string, id: string): Promise<{ denuncia: Denuncia; mensaje: string }> {
+    const denuncia = await this.denunciasRepository.findOne({ where: { id } });
+    if (!denuncia || denuncia.denunciante_id !== userId) {
+      throw new NotFoundException('Denuncia no encontrada');
+    }
+    // La de un adulto no se retira: su foto es obligatoria, y quitarla después
+    // de firmar sería la forma de difundir una alerta sin retrato.
+    if (!denuncia.fotografia_menor_autorizada) {
+      throw new ConflictException(
+        'Solo se puede retirar la fotografía de un menor cuya difusión autorizaste',
+      );
+    }
+
+    const sinFirmar = denuncia.nivel_confianza === NivelConfianza.REGISTRADA;
+    await this.dataSource.transaction(async (manager) => {
+      await manager.getRepository(FotografiaDenuncia).delete({ denuncia_id: id });
+      if (sinFirmar) {
+        await manager.getRepository(Denuncia).update(id, { fotografia_menor_autorizada: false });
+      }
+    });
+
+    return {
+      denuncia: await this.findOne(id),
+      mensaje: sinFirmar
+        ? 'Retiraste la fotografía. Si cambias de opinión, puedes volver a agregarla editando la denuncia antes de firmarla.'
+        : 'Retiraste la fotografía: la alerta sigue con la descripción física. Ya no se puede volver a agregar.',
+    };
   }
 
   /**
@@ -389,15 +473,34 @@ export class DenunciasService {
         ? dto.fecha_nacimiento
         : denuncia.fecha_nacimiento;
 
+    // La autorización también se evalúa sobre el resultado: si no viene en el
+    // cuerpo vale la que ya tenía, y deja de valer si la fecha resulta ser la de
+    // un adulto.
+    const autorizada = this.autorizacionEfectiva(
+      nacimientoResultante,
+      dto.fotografia_menor_autorizada ?? denuncia.fotografia_menor_autorizada,
+    );
     const fotografia = this.fotografiaPermitida(
       nacimientoResultante,
+      autorizada,
       dto.fotografia_base64,
     );
-    const pasaASerMenor = esMenorDeEdad(nacimientoResultante);
+    const quedaSinFotografia = !fotografiaAdmitida(nacimientoResultante, autorizada);
+
+    // Autorizar la foto de un menor es para difundirla: sin foto, la
+    // autorización sellaría una decisión vacía.
+    if (
+      autorizada &&
+      fotografia === undefined &&
+      !(await this.fotografiasRepository.exists({ where: { denuncia_id: id } }))
+    ) {
+      throw new BadRequestException(MOTIVO_FOTOGRAFIA_AUTORIZADA_FALTANTE);
+    }
 
     // Se copia campo a campo y no con un `Object.assign` del DTO: el DTO trae
     // `fotografia_base64`, que no es una columna, y los campos de valor múltiple
     // necesitan normalizarse antes de guardarse.
+    denuncia.fotografia_menor_autorizada = autorizada;
     const asignar = <K extends keyof Denuncia>(campo: K, valor: Denuncia[K]) => {
       denuncia[campo] = valor;
     };
@@ -449,11 +552,11 @@ export class DenunciasService {
 
     const actualizada = await this.denunciasRepository.save(denuncia);
 
-    if (pasaASerMenor) {
-      // Corregir la fecha a la de un menor retira la fotografía que ya hubiera.
-      // Es el único borrado de contenido del sistema y es deliberado: la
-      // alternativa —conservarla y confiar en no exponerla— deja la imagen de un
-      // niño en la base esperando el primer error de permisos.
+    if (quedaSinFotografia) {
+      // Corregir la fecha a la de un menor, o desactivar la autorización, retira
+      // la fotografía que ya hubiera. El borrado es deliberado: la alternativa
+      // —conservarla y confiar en no exponerla— deja la imagen de un niño en la
+      // base esperando el primer error de permisos.
       await this.fotografiasRepository.delete({ denuncia_id: id });
     } else if (fotografia !== undefined) {
       await this.reemplazarFotografia(fotografia, id);
@@ -591,6 +694,7 @@ export class DenunciasService {
         cerrada_en: () => 'now()',
       });
       await revocarEmisionesPendientes(manager, id, 'quien denunció dio el caso por terminado');
+      await borrarFotografiaDeMenor(manager, denuncia);
 
       const seDifundio = denuncia.nivel_confianza !== NivelConfianza.REGISTRADA;
       return {

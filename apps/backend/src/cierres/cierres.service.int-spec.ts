@@ -15,6 +15,7 @@ import { DocumentoBloqueado } from '../sanciones/entities/documento-bloqueado.en
 import { SancionesService } from '../sanciones/sanciones.service';
 import { EstadoSancion } from '../sanciones/domain/situacion';
 import { Denuncia } from '../denuncias/entities/denuncia.entity';
+import { FotografiaDenuncia } from '../denuncias/entities/fotografia-denuncia.entity';
 import { EstadoDenuncia, NivelConfianza } from '../denuncias/domain/estados';
 import { EmisionAlerta } from '../alertas/entities/emision-alerta.entity';
 import { User } from '../users/entities/user.entity';
@@ -48,6 +49,7 @@ describe('Cierre de una alerta por la persona reportada (integración)', () => {
           Falta,
           DocumentoBloqueado,
           Denuncia,
+          FotografiaDenuncia,
           EmisionAlerta,
           User,
         ]),
@@ -294,6 +296,25 @@ describe('Cierre de una alerta por la persona reportada (integración)', () => {
       expect(registro.ci_hash_denunciante).toBe(hashDe('111'));
       expect(registro.ci_hash_persona_buscada).toBe(hashDe('222'));
       expect(registro.tipo_cierre).toBe(TipoCierre.CON_SANCION);
+    });
+
+    it('borra la foto de un menor, autorizada para buscarlo; la de un adulto se queda', async () => {
+      const autor = await crearUsuario('autor@t.bo', '111');
+      const reportada = await crearUsuario('reportada@t.bo', '222');
+      const deMenor = await crearDenunciaDifundida(autor.id, '222');
+      const deAdulto = await crearDenunciaDifundida(autor.id, '333');
+      const adulta = await crearUsuario('adulta@t.bo', '333');
+      await denuncias.update(deMenor.id, { fotografia_menor_autorizada: true });
+      for (const { id } of [deMenor, deAdulto]) {
+        await denuncias.manager.insert(FotografiaDenuncia, { denuncia_id: id, contenido: 'Zm90bw==' });
+      }
+      const fotosDe = (id: string) => denuncias.manager.countBy(FotografiaDenuncia, { denuncia_id: id });
+
+      await servicio.cerrar(reportada.id, deMenor.id, ESTOY_BIEN_SIN_BLOQUEO);
+      await servicio.cerrar(adulta.id, deAdulto.id, ESTOY_BIEN_SIN_BLOQUEO);
+
+      expect(await fotosDe(deMenor.id)).toBe(0);
+      expect(await fotosDe(deAdulto.id)).toBe(1);
     });
 
     it('no borra la denuncia: queda invalidada y sigue siendo consultable (I7)', async () => {

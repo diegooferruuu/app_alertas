@@ -11,7 +11,11 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SelectorCerrado } from '../../components/SelectorCerrado';
-import { declaracionService, TextoLegal, Vinculo } from '../../services/denuncia.service';
+import denunciaService, {
+  declaracionService,
+  TextoLegal,
+  Vinculo,
+} from '../../services/denuncia.service';
 import { conMayuscula, partesDelTexto } from '../../utils/texto-legal';
 
 /**
@@ -26,6 +30,11 @@ import { conMayuscula, partesDelTexto } from '../../utils/texto-legal';
  * final del texto. No es un obstáculo decorativo: todo el diseño del sistema se
  * apoya en que nadie pueda alegar después que no sabía lo que aceptaba, y una
  * casilla que se marca sin leer no sostiene esa afirmación.
+ *
+ * Si la denuncia autoriza difundir la foto de un menor, solo se ofrecen los
+ * vínculos que pueden autorizarla —madre, padre, tutor legal—: el servidor
+ * rechazaría la firma con cualquier otro, y descubrirlo después de leer y
+ * escribir el nombre sería peor.
  */
 const TextoLegalScreen: React.FC<{ route: any; navigation: any }> = ({
   route,
@@ -35,6 +44,7 @@ const TextoLegalScreen: React.FC<{ route: any; navigation: any }> = ({
   const [textoLegal, setTextoLegal] = useState<TextoLegal | null>(null);
   const [vinculos, setVinculos] = useState<Vinculo[]>([]);
   const [vinculo, setVinculo] = useState<string | null>(null);
+  const [autorizaFotoDeMenor, setAutorizaFotoDeMenor] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [leidoHastaElFinal, setLeidoHastaElFinal] = useState(false);
@@ -46,12 +56,15 @@ const TextoLegalScreen: React.FC<{ route: any; navigation: any }> = ({
       try {
         // Los vínculos los sirve el servidor, con la forma en que van dentro
         // de la frase: la app no mantiene su propia lista.
-        const [texto, lista] = await Promise.all([
+        const [texto, lista, denuncia] = await Promise.all([
           declaracionService.textoLegal(),
           declaracionService.vinculos(),
+          denunciaService.getOne(denunciaId),
         ]);
         setTextoLegal(texto);
         setVinculos(lista);
+        // El servidor solo la guarda verdadera en la denuncia de un menor.
+        setAutorizaFotoDeMenor(denuncia.fotografia_menor_autorizada === true);
       } catch (err: any) {
         setError(
           err?.response?.data?.message ||
@@ -61,7 +74,7 @@ const TextoLegalScreen: React.FC<{ route: any; navigation: any }> = ({
         setCargando(false);
       }
     })();
-  }, []);
+  }, [denunciaId]);
 
   const alDesplazar = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
@@ -105,8 +118,11 @@ const TextoLegalScreen: React.FC<{ route: any; navigation: any }> = ({
     );
   }
 
+  const ofrecidos = autorizaFotoDeMenor
+    ? vinculos.filter((v) => v.representa_al_menor)
+    : vinculos;
   // La etiqueta tal como va dentro de la frase («madre», «hijo o hija»).
-  const etiqueta = vinculos.find((v) => v.valor === vinculo)?.etiqueta ?? null;
+  const etiqueta = ofrecidos.find((v) => v.valor === vinculo)?.etiqueta ?? null;
   const partes = partesDelTexto(textoLegal.texto);
   const puedeContinuar = Boolean(etiqueta) && leidoHastaElFinal;
 
@@ -120,12 +136,27 @@ const TextoLegalScreen: React.FC<{ route: any; navigation: any }> = ({
         </Text>
       </View>
 
+      {autorizaFotoDeMenor && (
+        <View style={styles.avisoFoto}>
+          <Ionicons name="image-outline" size={18} color="#1F4FD8" />
+          <Text style={styles.avisoFotoTexto}>
+            Esta denuncia autoriza difundir la fotografía de un menor. Solo puede
+            firmarla su madre, su padre o su tutor legal. Si no lo eres, vuelve,
+            edita la denuncia y desactiva «Difundir su fotografía».
+          </Text>
+        </View>
+      )}
+
       <SelectorCerrado
         etiqueta="¿Qué eres de la persona desaparecida?"
-        opciones={vinculos.map((v) => ({ valor: v.valor, etiqueta: conMayuscula(v.etiqueta) }))}
+        opciones={ofrecidos.map((v) => ({ valor: v.valor, etiqueta: conMayuscula(v.etiqueta) }))}
         valor={vinculo}
         onChange={setVinculo}
-        ayuda="Si no eres familiar, la alerta llega a una zona más chica y dura menos."
+        ayuda={
+          autorizaFotoDeMenor
+            ? 'Al firmar declaras bajo juramento que lo eres, y que autorizas difundir su fotografía.'
+            : 'Si no eres familiar, la alerta llega a una zona más chica y dura menos.'
+        }
       />
 
       <ScrollView
@@ -178,6 +209,7 @@ const TextoLegalScreen: React.FC<{ route: any; navigation: any }> = ({
             hashTextoLegal: textoLegal.hash_texto,
             vinculo,
             etiquetaVinculo: etiqueta,
+            autorizaFotoDeMenor,
           })
         }
       >
@@ -200,6 +232,18 @@ const styles = StyleSheet.create({
   encabezado: { marginBottom: 16 },
   titulo: { fontSize: 24, fontWeight: 'bold', color: '#1a1a1a', marginBottom: 6 },
   subtitulo: { fontSize: 14, color: '#666', lineHeight: 20 },
+  avisoFoto: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: '#EEF3FF',
+    borderWidth: 1,
+    borderColor: '#C9D7F7',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+  },
+  avisoFotoTexto: { flex: 1, color: '#1F4FD8', fontSize: 13, lineHeight: 19 },
   marcoTexto: {
     flex: 1,
     borderWidth: 1,
