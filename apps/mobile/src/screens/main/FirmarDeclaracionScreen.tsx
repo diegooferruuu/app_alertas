@@ -15,6 +15,8 @@ import { useAuth } from '../../hooks/useAuth';
 import { declaracionService } from '../../services/denuncia.service';
 import { rechazoDe } from '../../services/restricciones';
 import { FirmaNoAutorizada, firmarConElTelefono } from '../../services/firma-dispositivo';
+import { useRegimenDeSanciones } from '../../hooks/useRegimenDeSanciones';
+import { advertenciaAntesDeFirmar } from '../../utils/regimen-de-sanciones';
 
 /**
  * Normaliza igual que el servidor, para que el botón se habilite exactamente
@@ -47,6 +49,7 @@ const FirmarDeclaracionScreen: React.FC<{ route: any; navigation: any }> = ({
 
   const [nombreEscrito, setNombreEscrito] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const regimen = useRegimenDeSanciones();
 
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
 
@@ -137,9 +140,9 @@ const FirmarDeclaracionScreen: React.FC<{ route: any; navigation: any }> = ({
   const confirmar = () => {
     Alert.alert(
       '¿Firmar la declaración?',
-      `Declaras bajo juramento ser ${etiquetaVinculo} de la persona que reportas${
+      `Declaras ser ${etiquetaVinculo} de la persona que reportas${
         autorizaFotoDeMenor ? ', y autorizas difundir su fotografía' : ''
-      }.\n\nTu identidad quedará asociada de forma permanente a esta denuncia y la alerta empezará a difundirse.\n\nPara firmar te pediremos desbloquear el teléfono.`,
+      }.\n\nLa declaración quedará vinculada a tu documento registrado y no podrá modificarse. La alerta empezará a difundirse.\n\nPara firmar te pediremos desbloquear el teléfono.`,
       [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Firmar', style: 'destructive', onPress: firmar },
@@ -155,7 +158,7 @@ const FirmarDeclaracionScreen: React.FC<{ route: any; navigation: any }> = ({
           es volver a leerlo: el texto con otro vínculo es otra declaración. */}
       <View style={styles.resumen}>
         <Text style={styles.resumenTexto}>
-          Declaras bajo juramento ser{' '}
+          Declaras ser{' '}
           <Text style={styles.resumenVinculo}>{etiquetaVinculo}</Text> de la persona
           que reportas
           {autorizaFotoDeMenor ? (
@@ -168,6 +171,19 @@ const FirmarDeclaracionScreen: React.FC<{ route: any; navigation: any }> = ({
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Text style={styles.cambiar}>Cambiar</Text>
         </TouchableOpacity>
+      </View>
+
+      {/* Lo que pasa al firmar, dicho justo antes. Las sanciones son solo las
+          de la aplicación, con los números que aplica el servidor. */}
+      <View style={styles.advertencia}>
+        <Ionicons name="alert-circle-outline" size={18} color="#8F5600" />
+        <View style={styles.advertenciaCuerpo}>
+          {advertenciaAntesDeFirmar(regimen).map((parrafo) => (
+            <Text key={parrafo} style={styles.advertenciaTexto}>
+              {parrafo}
+            </Text>
+          ))}
+        </View>
       </View>
 
       <Text style={styles.etiqueta}>Escribe tu nombre completo</Text>
@@ -262,6 +278,19 @@ const styles = StyleSheet.create({
   resumenTexto: { flex: 1, fontSize: 15, color: '#333', lineHeight: 21 },
   resumenVinculo: { fontWeight: '700', color: '#1B44BB' },
   cambiar: { color: '#007AFF', fontWeight: '600', fontSize: 14 },
+  advertencia: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 14,
+    padding: 14,
+    borderRadius: 10,
+    backgroundColor: '#FDF6E7',
+    borderWidth: 1,
+    borderColor: '#F0DDB5',
+  },
+  advertenciaCuerpo: { flex: 1, gap: 8 },
+  advertenciaTexto: { fontSize: 13, color: '#5C4210', lineHeight: 19 },
   campoFila: { justifyContent: 'center' },
   campo: {
     borderWidth: 1.5,

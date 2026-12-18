@@ -22,8 +22,8 @@ import { conMayuscula, partesDelTexto } from '../../utils/texto-legal';
  * Primer paso de la declaración jurada: decir qué se es de la persona y leer el
  * texto legal.
  *
- * El vínculo se elige **antes** de leer, porque el texto lo nombra: «Declaro
- * bajo juramento ser madre de la persona…». Leer un marcador en su lugar era
+ * El vínculo se elige **antes** de leer, porque el texto lo nombra: «Declaro…
+ * que soy madre de la persona…». Leer un marcador en su lugar era
  * leer una declaración incompleta, y firmar después algo que no se vio entero.
  *
  * El botón de continuar permanece deshabilitado hasta que la persona llega al
@@ -132,7 +132,7 @@ const TextoLegalScreen: React.FC<{ route: any; navigation: any }> = ({
         <Text style={styles.titulo}>Declaración jurada</Text>
         <Text style={styles.subtitulo}>
           Indica qué eres de la persona desaparecida y lee el texto completo. Al
-          firmarlo, tu identidad queda asociada de forma permanente a esta denuncia.
+          firmarlo, queda vinculado a tu documento registrado y no se puede modificar.
         </Text>
       </View>
 
@@ -154,7 +154,7 @@ const TextoLegalScreen: React.FC<{ route: any; navigation: any }> = ({
         onChange={setVinculo}
         ayuda={
           autorizaFotoDeMenor
-            ? 'Al firmar declaras bajo juramento que lo eres, y que autorizas difundir su fotografía.'
+            ? 'Al firmar declaras que lo eres, y que autorizas difundir su fotografía.'
             : 'Si no eres familiar, la alerta llega a una zona más chica y dura menos.'
         }
       />

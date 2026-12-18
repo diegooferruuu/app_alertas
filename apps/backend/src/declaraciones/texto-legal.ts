@@ -1,18 +1,19 @@
 /**
- * Texto legal de la declaración jurada.
+ * Texto de la declaración jurada, por versiones.
  *
- * ⚠️ BORRADOR PENDIENTE DE REVISIÓN LEGAL.
+ * Es lo que la persona lee y firma desde su teléfono. Desde la v5 no menciona
+ * responsabilidad penal ni le atribuye a la declaración efectos ante una
+ * autoridad, porque el prototipo no está integrado con ninguna (observación del
+ * tribunal en la defensa interna). Dice lo que el sistema sí hace: atribuye la
+ * declaración a quien la firmó, con su documento registrado, sin verificar que
+ * sea cierta, y aplica las sanciones de la propia aplicación.
  *
- * Este texto es el núcleo jurídico del sistema: es lo que la persona acepta y
- * lo que después se le opone si la denuncia resulta falsa. Antes de operar con
- * usuarios reales debe revisarlo un abogado, en particular:
+ * ⚠️ Pendiente de consulta legal: el nombre «constancia probatoria» y el
+ * tratamiento que la Ley 164 y su reglamentación dan a esta firma electrónica.
  *
- *  - La tipificación exacta de la denuncia falsa en la legislación boliviana y
- *    la pena que corresponde, para no afirmar consecuencias inexactas.
- *  - El tratamiento que la Ley 164 y su reglamentación dan a la firma
- *    electrónica frente a la firma digital, antes de atribuir a este mecanismo
- *    un valor probatorio determinado.
- *  - Si la advertencia sobre tratamiento de datos personales cumple lo exigido.
+ * Las versiones publicadas **no se tocan nunca**, aunque digan lo que la v5 ya
+ * no dice: hay declaraciones firmadas que las referencian y su hash está
+ * guardado. `texto-legal.spec.ts` fija esos hashes.
  *
  * Está redactado en primera persona a propósito: la persona escribirá su nombre
  * a mano justo después, y la frase que escribe debe cerrar sentido con lo que
@@ -206,6 +207,63 @@ Entiendo que esta denuncia se difundirá mediante una notificación a las person
 Podré prolongar la alerta hasta tres veces, sin que se vuelva a notificar a nadie. Cada vez que la prolongue declararé, bajo este mismo juramento, que la persona sigue sin aparecer.
 
 Entiendo que esta alerta no reemplaza la denuncia ante la Policía, que corresponde presentar en la FELCC.
+
+FOTOGRAFÍA DE UNA PERSONA MENOR DE EDAD
+
+Si la persona que reporto es menor de edad y activé «Difundir su fotografía», declaro que soy su madre, su padre o su tutor legal, y autorizo que su fotografía se muestre en la alerta y en su ficha pública. Entiendo que lo que se difunde no se puede recoger: podré retirar la fotografía en cualquier momento, pero no las copias que otras personas ya hayan hecho. Al cerrarse el caso, la fotografía se borrará.
+
+Declaro haber leído íntegramente este texto antes de aceptarlo.`;
+
+/**
+ * Quinta versión: sin referencias penales (2026-12-18).
+ *
+ * Quita la sección «Responsabilidad penal» —que la denuncia falsa es un delito
+ * y que la declaración puede presentarse como prueba ante una autoridad— y el
+ * «bajo juramento». En su lugar dice que la declaración queda atribuida a quien
+ * la firma, que la aplicación no verifica que sea cierta, que la constancia no
+ * tiene efectos legales propios y que esto no es una denuncia ante una
+ * autoridad. Las sanciones, el alcance y la fotografía de un menor siguen como
+ * en la v4.
+ *
+ * Los siete días, las dos personas y las tres prolongaciones van escritos: es
+ * lo que la persona acepta, y el texto no puede cambiar después de publicarse.
+ * `texto-legal.spec.ts` falla si cambian los valores por defecto de
+ * `denuncias.config.ts` sin publicar otra versión.
+ */
+export const VERSION_SIN_REFERENCIAS_PENALES = 'v5';
+
+export const TEXTO_LEGAL_V5 = `DECLARACIÓN JURADA DE DENUNCIA POR DESAPARICIÓN
+
+Declaro, con mi documento registrado en esta aplicación, que soy {{VINCULO}} de la persona que reporto como desaparecida y que la información de esta denuncia es verdadera según mi conocimiento.
+
+ATRIBUCIÓN DE ESTA DECLARACIÓN
+
+Entiendo que esta declaración queda atribuida a mí: la firmo desde mi teléfono, queda vinculada a mi documento registrado y no puede modificarse después de firmarla. La aplicación no verifica que lo declarado sea cierto: lo atribuye a quien lo declara, y aplica las sanciones que siguen si la persona reportada declara falsa esta denuncia.
+
+La persona que reporto puede solicitar, sin necesidad de justificar su solicitud, una constancia que muestra quién presentó la denuncia, cuándo y con qué contenido. La aplicación no le atribuye efectos legales propios a esa constancia.
+
+Esta declaración no constituye una denuncia ante una autoridad, y esta alerta no reemplaza la denuncia ante la Policía, que corresponde presentar en la FELCC.
+
+SANCIONES DE LA APLICACIÓN
+
+Entiendo que la persona reportada puede cerrar esta alerta en cualquier momento, declarando que está bien o que esta denuncia es falsa, y que en ambos casos la alerta dejará de difundirse de inmediato.
+
+Si declara que está bien, no recibiré ninguna sanción. Podrá decidir, además, si puedo volver a denunciarla.
+
+Si declara que esta denuncia es falsa:
+
+1. Recibiré una falta, que quedará registrada de forma permanente.
+2. No podré volver a denunciar a esa persona.
+3. Durante siete días no podré registrar, firmar ni prolongar denuncias, y las demás alertas que tenga en difusión dejarán de difundirse.
+4. Si dos personas distintas declaran falsas denuncias mías, mi cuenta será suspendida de forma definitiva y mi documento quedará bloqueado para volver a registrarse.
+
+Comprendo que estas sanciones son automáticas y que no existe una instancia administradora ante la cual apelar.
+
+ALCANCE DE LA DIFUSIÓN
+
+Entiendo que esta denuncia se difundirá mediante una notificación a las personas que se encuentren en la zona del último lugar conocido, que ese alcance es limitado y que la alerta caducará por sí sola al cumplirse el plazo establecido.
+
+Podré prolongar la alerta hasta tres veces, sin que se vuelva a notificar a nadie. Cada vez que la prolongue declararé que la persona sigue sin aparecer, y esa declaración quedará atribuida a mí igual que esta.
 
 FOTOGRAFÍA DE UNA PERSONA MENOR DE EDAD
 

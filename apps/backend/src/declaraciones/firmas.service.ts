@@ -370,7 +370,7 @@ export class FirmasService {
         );
       }
       if (denuncia.nivel_confianza !== NivelConfianza.REGISTRADA) {
-        throw new ConflictException('Esta denuncia ya fue declarada bajo juramento');
+        throw new ConflictException('Esta denuncia ya tiene su declaración jurada firmada');
       }
       FirmasService.verificarQuienAutorizaLaFotografia(denuncia, vinculo);
 
@@ -418,7 +418,7 @@ export class FirmasService {
       });
 
       // Se encola DENTRO de esta transacción, no después. Si el proceso muriera
-      // entre firmar y encolar, quedaría una denuncia declarada bajo juramento
+      // entre firmar y encolar, quedaría una denuncia con su declaración firmada
       // cuya alerta nunca se emite y de la que nadie se enteraría. Aquí o se
       // guardan las tres cosas —declaración, difusión y trabajo— o ninguna.
       // Es la única notificación de la alerta: prolongarla no vuelve a avisar.

@@ -196,7 +196,7 @@ const AlertasSobreMiScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
             </TouchableOpacity>
           )}
 
-          {/* La constancia solo existe si alguien firmó bajo juramento: una
+          {/* La constancia solo existe si alguien firmó la declaración: una
               denuncia en REGISTRADA todavía no tiene declaración que mostrar. */}
           {item.nivel_confianza !== 'REGISTRADA' && (
             <TouchableOpacity

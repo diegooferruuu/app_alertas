@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SancionesService } from './sanciones.service';
-import { SancionesController } from './sanciones.controller';
+import { RegimenDeSancionesController, SancionesController } from './sanciones.controller';
 import { Falta } from './entities/falta.entity';
 import { DocumentoBloqueado } from './entities/documento-bloqueado.entity';
 import { Cierre } from '../cierres/entities/cierre.entity';
@@ -14,7 +14,7 @@ import { UsersModule } from '../users/users.module';
     TypeOrmModule.forFeature([Falta, DocumentoBloqueado, Cierre, Denuncia, User]),
     UsersModule,
   ],
-  controllers: [SancionesController],
+  controllers: [SancionesController, RegimenDeSancionesController],
   providers: [SancionesService],
   // Lo usan el cierre (para sancionar), la creación de denuncias y la firma
   // (para hacer cumplir las restricciones).

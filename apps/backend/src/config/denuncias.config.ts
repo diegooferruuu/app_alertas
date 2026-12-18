@@ -121,6 +121,18 @@ const entero = (valor: string | undefined, porDefecto: number): number => {
 
 export const DENUNCIAS_CONFIG = 'denuncias';
 
+/**
+ * Valores por defecto que el texto de la declaración escribe con todas sus
+ * letras: «hasta tres veces», «durante siete días», «dos personas distintas».
+ *
+ * Están aparte porque cambiarlos cambia lo que la persona aceptó al firmar.
+ * `declaraciones/texto-legal.spec.ts` falla si dejan de coincidir con la
+ * versión vigente: corresponde publicar otra.
+ */
+export const MAX_PROLONGACIONES_POR_DEFECTO = 3;
+export const PERSONAS_PARA_SUSPENSION_POR_DEFECTO = 2;
+export const DIAS_SUSPENSION_TEMPORAL_POR_DEFECTO = 7;
+
 export const denunciasConfig = registerAs(
   DENUNCIAS_CONFIG,
   (): DenunciasConfig => ({
@@ -132,13 +144,16 @@ export const denunciasConfig = registerAs(
       process.env.CADUCIDAD_TERCERO_NO_FAMILIAR_H,
       12,
     ),
-    maxProlongaciones: entero(process.env.MAX_PROLONGACIONES, 3),
+    maxProlongaciones: entero(process.env.MAX_PROLONGACIONES, MAX_PROLONGACIONES_POR_DEFECTO),
 
     cierresConSancionParaSuspension: entero(
       process.env.CIERRES_CON_SANCION_PARA_SUSPENSION,
-      2,
+      PERSONAS_PARA_SUSPENSION_POR_DEFECTO,
     ),
-    diasSuspensionTemporal: entero(process.env.DIAS_SUSPENSION_TEMPORAL, 7),
+    diasSuspensionTemporal: entero(
+      process.env.DIAS_SUSPENSION_TEMPORAL,
+      DIAS_SUSPENSION_TEMPORAL_POR_DEFECTO,
+    ),
     limiteAlertasProvisionales: entero(process.env.LIMITE_ALERTAS_PROVISIONALES, 2),
 
     intervaloCaducidadMin: entero(process.env.INTERVALO_CADUCIDAD_MIN, 5),

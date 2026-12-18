@@ -2,7 +2,7 @@
  * El texto legal tal como lo lee quien declara.
  *
  * El servidor guarda y sirve el texto con un marcador en el lugar del vínculo
- * —«Declaro bajo juramento ser {{VINCULO}} de la persona…»—, el mismo para
+ * —«Declaro… que soy {{VINCULO}} de la persona…»—, el mismo para
  * todos. Aquí se pone en su lugar el vínculo que la persona eligió.
  *
  * Lo que se firma no cambia: el teléfono firma el hash del texto **con** el

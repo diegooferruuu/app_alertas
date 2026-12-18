@@ -8,10 +8,12 @@ import {
   TEXTO_LEGAL_V2,
   TEXTO_LEGAL_V3,
   TEXTO_LEGAL_V4,
+  TEXTO_LEGAL_V5,
   VERSION_FOTOGRAFIA_MENOR,
   VERSION_INICIAL,
   VERSION_REGIMEN_FALTAS,
   VERSION_SIN_FELCC,
+  VERSION_SIN_REFERENCIAS_PENALES,
 } from './texto-legal';
 
 /**
@@ -24,6 +26,7 @@ const SEMBRADAS = [
   VERSION_REGIMEN_FALTAS,
   VERSION_SIN_FELCC,
   VERSION_FOTOGRAFIA_MENOR,
+  VERSION_SIN_REFERENCIAS_PENALES,
 ];
 
 describe('Texto legal versionado (integración)', () => {
@@ -55,11 +58,16 @@ describe('Texto legal versionado (integración)', () => {
     await versiones.delete({ version: Not(In(SEMBRADAS)) });
   });
 
-  it('la migración deja vigente el texto con la fotografía de un menor', async () => {
+  it('la migración deja vigente el texto sin referencias penales', async () => {
     const vigente = await service.textoLegalVigente();
 
-    expect(vigente.version).toBe(VERSION_FOTOGRAFIA_MENOR);
-    expect(vigente.texto).toBe(TEXTO_LEGAL_V4);
+    expect(vigente.version).toBe(VERSION_SIN_REFERENCIAS_PENALES);
+    expect(vigente.texto).toBe(TEXTO_LEGAL_V5);
+    // El prototipo no está integrado con ninguna autoridad: lo que se firma
+    // atribuye la declaración y nombra solo las sanciones de la aplicación.
+    expect(vigente.texto).not.toMatch(/penal|delito|juramento|prueba/i);
+    expect(vigente.texto).toMatch(/queda atribuida a mí/);
+    expect(vigente.texto).toMatch(/no le atribuye efectos legales propios/);
     // Quien activó la opción declara representar al menor, y sabe que lo
     // difundido no se recoge.
     expect(vigente.texto).toMatch(/soy su madre, su padre o su tutor legal/);
@@ -86,6 +94,7 @@ describe('Texto legal versionado (integración)', () => {
       [VERSION_INICIAL, TEXTO_LEGAL_V1],
       [VERSION_REGIMEN_FALTAS, TEXTO_LEGAL_V2],
       [VERSION_SIN_FELCC, TEXTO_LEGAL_V3],
+      [VERSION_FOTOGRAFIA_MENOR, TEXTO_LEGAL_V4],
     ]) {
       const anterior = await versiones.findOneByOrFail({ version });
 
@@ -150,6 +159,6 @@ describe('Texto legal versionado (integración)', () => {
 
     expect(recuperada.texto).toBe('Texto anterior');
     // Y la vigente sigue siendo la que corresponde.
-    expect((await service.textoLegalVigente()).version).toBe(VERSION_FOTOGRAFIA_MENOR);
+    expect((await service.textoLegalVigente()).version).toBe(VERSION_SIN_REFERENCIAS_PENALES);
   });
 });

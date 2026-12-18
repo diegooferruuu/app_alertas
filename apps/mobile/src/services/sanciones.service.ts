@@ -1,14 +1,22 @@
 import { apiClient } from './api';
+import {
+  RegimenDeSanciones,
+  detalleDeFaltaCumplida,
+  detalleDeSuspension,
+} from '../utils/regimen-de-sanciones';
+
+export type { RegimenDeSanciones } from '../utils/regimen-de-sanciones';
 
 /**
  * Los tres estados del régimen de faltas.
  *
  *  - NORMAL: sin faltas.
  *  - CON_FALTA: una persona declaró falsa una denuncia de esta cuenta. Durante
- *    los 7 días siguientes no puede registrar, firmar ni prolongar denuncias;
- *    después, la falta solo cuenta para la suspensión.
- *  - SUSPENDIDA: dos personas distintas lo declararon. No puede denunciar, ni
- *    firmar, ni recibir alertas.
+ *    unos días —los que diga el régimen del servidor— no puede registrar,
+ *    firmar ni prolongar denuncias; después, la falta solo cuenta para la
+ *    suspensión.
+ *  - SUSPENDIDA: tantas personas distintas como pide el régimen lo declararon.
+ *    No puede denunciar, ni firmar, ni recibir alertas.
  */
 export type EstadoSancion = 'NORMAL' | 'CON_FALTA' | 'SUSPENDIDA';
 
@@ -26,6 +34,8 @@ export interface SituacionSanciones {
   /** Hasta cuándo dura la suspensión de unos días de la última falta, si sigue. */
   suspendida_hasta: string | null;
   funciones_restringidas: FuncionRestringida[];
+  /** Los números del régimen. Un servidor anterior a la v5 del texto no los manda. */
+  regimen?: RegimenDeSanciones;
 }
 
 /** «11 de octubre, 14:30»: lo justo para saber hasta cuándo. */
@@ -57,8 +67,7 @@ export function presentacionDe(situacion: SituacionSanciones): PresentacionSanci
     case 'SUSPENDIDA':
       return {
         titulo: 'Cuenta suspendida',
-        detalle:
-          'Dos personas distintas declararon falsas tus denuncias. No puedes denunciar, firmar ni recibir alertas. Sí puedes cerrar las alertas que te identifiquen.',
+        detalle: detalleDeSuspension(situacion.regimen),
         color: '#B32C24',
         fondo: '#FAE5E3',
         icono: 'ban-outline',
@@ -69,7 +78,7 @@ export function presentacionDe(situacion: SituacionSanciones): PresentacionSanci
           situacion.faltas.length === 1 ? 'Tienes una falta' : `Tienes ${situacion.faltas.length} faltas`,
         detalle: situacion.suspendida_hasta
           ? `Una persona declaró falsa una denuncia tuya. Hasta el ${fechaCorta(situacion.suspendida_hasta)} no puedes registrar, firmar ni prolongar denuncias. Sigues recibiendo alertas y puedes reportar avistamientos.`
-          : 'Una persona declaró falsa una denuncia tuya. Ya puedes volver a denunciar, pero si otra persona declara falsa otra de tus denuncias, tu cuenta quedará suspendida.',
+          : detalleDeFaltaCumplida(situacion.regimen),
         color: '#8F5600',
         fondo: '#F9EEDA',
         icono: 'alert-circle-outline',
@@ -97,8 +106,20 @@ export const FUNCIONES: { funcion: FuncionRestringida; etiqueta: string }[] = [
 ];
 
 class SancionesService {
+  /** Cambia solo con la configuración del servidor: basta pedirlo una vez por sesión. */
+  private regimenConocido: RegimenDeSanciones | null = null;
+
   async miSituacion(): Promise<SituacionSanciones> {
     const response = await apiClient.get<SituacionSanciones>('/usuarios/me/sanciones');
+    if (response.data.regimen) this.regimenConocido = response.data.regimen;
+    return response.data;
+  }
+
+  /** Días de restricción y personas para la suspensión, como los aplica el servidor. */
+  async regimen(): Promise<RegimenDeSanciones> {
+    if (this.regimenConocido) return this.regimenConocido;
+    const response = await apiClient.get<RegimenDeSanciones>('/sanciones/regimen');
+    this.regimenConocido = response.data;
     return response.data;
   }
 }

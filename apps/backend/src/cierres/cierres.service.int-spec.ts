@@ -14,6 +14,10 @@ import { Falta } from '../sanciones/entities/falta.entity';
 import { DocumentoBloqueado } from '../sanciones/entities/documento-bloqueado.entity';
 import { SancionesService } from '../sanciones/sanciones.service';
 import { EstadoSancion } from '../sanciones/domain/situacion';
+import {
+  DIAS_SUSPENSION_TEMPORAL_POR_DEFECTO,
+  PERSONAS_PARA_SUSPENSION_POR_DEFECTO,
+} from '../config/denuncias.config';
 import { Denuncia } from '../denuncias/entities/denuncia.entity';
 import { FotografiaDenuncia } from '../denuncias/entities/fotografia-denuncia.entity';
 import { EstadoDenuncia, NivelConfianza } from '../denuncias/domain/estados';
@@ -630,6 +634,17 @@ describe('Cierre de una alerta por la persona reportada (integración)', () => {
 
       expect(await faltas.count()).toBe(0);
       expect((await sanciones.situacionDe(autor.id)).estado).toBe(EstadoSancion.NORMAL);
+    });
+
+    it('la situación trae los números con que se aplica el régimen, para que la app no los escriba a mano', async () => {
+      const autor = await crearUsuario('autor@t.bo', '111');
+
+      const regimen = {
+        dias_restriccion: DIAS_SUSPENSION_TEMPORAL_POR_DEFECTO,
+        personas_para_suspension: PERSONAS_PARA_SUSPENSION_POR_DEFECTO,
+      };
+      expect(sanciones.regimen()).toEqual(regimen);
+      expect((await sanciones.situacionDe(autor.id)).regimen).toEqual(regimen);
     });
 
     it('dos personas distintas que la declaran falsa suspenden y bloquean el documento', async () => {

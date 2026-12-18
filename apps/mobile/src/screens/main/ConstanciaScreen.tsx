@@ -67,6 +67,13 @@ const ConstanciaScreen: React.FC<{ route: any }> = ({ route }) => {
         Emitida el {new Date(constancia.emitida_en).toLocaleString()}
       </Text>
 
+      {/* Lo mismo que dice el archivo exportado: la aplicación no está
+          integrada con ninguna autoridad. */}
+      <Text style={styles.alcance}>
+        Esta constancia permite acreditar quién presentó la denuncia, cuándo y con
+        qué contenido. La aplicación no le atribuye efectos legales propios.
+      </Text>
+
       {constancia.alcance === 'propia_declaracion' && (
         <View style={styles.nota}>
           <Ionicons name="information-circle-outline" size={18} color="#1B44BB" />
@@ -177,7 +184,8 @@ const ConstanciaScreen: React.FC<{ route: any }> = ({ route }) => {
 const styles = StyleSheet.create({
   contenedor: { padding: 20, backgroundColor: '#fff', flexGrow: 1 },
   titulo: { fontSize: 22, fontWeight: 'bold', color: '#1a1a1a' },
-  emitida: { fontSize: 12, color: '#999', marginTop: 4, marginBottom: 18 },
+  emitida: { fontSize: 12, color: '#999', marginTop: 4, marginBottom: 12 },
+  alcance: { fontSize: 13, color: '#555', lineHeight: 19, marginBottom: 18 },
   seccion: {
     fontSize: 13,
     fontWeight: '700',

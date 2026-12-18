@@ -235,7 +235,7 @@ const DenunciaDetailScreen: React.FC<{ route: any; navigation: any }> = ({
   const confirmarProlongar = () => {
     Alert.alert(
       vencida ? '¿Volver a mostrar la alerta?' : '¿Prolongar la alerta?',
-      'Seguirá a la vista en el mapa y en la lista por otro plazo, contado desde ahora. No se enviará ninguna notificación.\n\nAl prolongarla declaras, bajo el mismo juramento, que la persona sigue sin aparecer. Te pediremos desbloquear el teléfono.',
+      'Seguirá a la vista en el mapa y en la lista por otro plazo, contado desde ahora. No se enviará ninguna notificación.\n\nAl prolongarla declaras que la persona sigue sin aparecer, y esa declaración queda atribuida a ti igual que la primera. Te pediremos desbloquear el teléfono.',
       [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Prolongar', onPress: prolongar },
@@ -466,8 +466,8 @@ const DenunciaDetailScreen: React.FC<{ route: any; navigation: any }> = ({
                 <View style={styles.aviso}>
                   <Ionicons name="lock-closed-outline" size={16} color="#8F5600" />
                   <Text style={styles.avisoText}>
-                    Ya declaraste esta denuncia bajo juramento, así que su contenido
-                    quedó sellado. Las denuncias no se eliminan: la alerta deja de
+                    Ya firmaste la declaración jurada de esta denuncia, así que su
+                    contenido quedó sellado. Las denuncias no se eliminan: la alerta deja de
                     difundirse al vencer su plazo, o cuando avisas que la persona
                     apareció.
                   </Text>

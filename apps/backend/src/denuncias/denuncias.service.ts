@@ -451,7 +451,7 @@ export class DenunciasService {
     }
     if (denuncia.nivel_confianza !== NivelConfianza.REGISTRADA) {
       throw new ConflictException(
-        'Esta denuncia ya fue declarada bajo juramento y su contenido no puede modificarse',
+        'Esta denuncia ya tiene su declaración jurada firmada y su contenido no puede modificarse',
       );
     }
     // Sin firmar no hay sellado, pero una cerrada tampoco se edita: cambiarla

@@ -23,6 +23,13 @@ import { ClaveDispositivo } from '../declaraciones/entities/clave-dispositivo.en
 import { telefonoDePrueba } from '../../test/setup/telefono-de-prueba';
 import { User } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
+import {
+  TEXTO_LEGAL_V3,
+  TEXTO_LEGAL_V4,
+  VERSION_FOTOGRAFIA_MENOR,
+  VERSION_SIN_FELCC,
+  VERSION_SIN_REFERENCIAS_PENALES,
+} from '../declaraciones/texto-legal';
 
 const LA_PAZ = { lat: -16.5, lng: -68.15 };
 const hashDe = (ci: string) => createHash('sha256').update(ci).digest('hex');
@@ -114,11 +121,21 @@ describe('Constancia probatoria · solicitud (integración)', () => {
        * verificando.
        */
       conFirma?: boolean;
+      /**
+       * Con el texto de otra versión, no la vigente: como las declaraciones que
+       * se firmaron antes de publicarse la actual.
+       */
+      version?: string;
     } = {},
   ) => {
-    const [version] = await ctx.dataSource.query(
-      `SELECT id, texto FROM versiones_texto_legal WHERE vigente = true LIMIT 1`,
-    );
+    const [version] = opciones.version
+      ? await ctx.dataSource.query(
+          `SELECT id, texto FROM versiones_texto_legal WHERE version = $1`,
+          [opciones.version],
+        )
+      : await ctx.dataSource.query(
+          `SELECT id, texto FROM versiones_texto_legal WHERE vigente = true LIMIT 1`,
+        );
     const denuncia = await denuncias
       .createQueryBuilder('d')
       .addSelect('d.ci_hash_persona_buscada')
@@ -481,6 +498,47 @@ describe('Constancia probatoria · solicitud (integración)', () => {
         ).toBe(false);
       });
     });
+  });
+
+  describe('con un texto anterior de la declaración', () => {
+    // Publicar la v5 no puede romper lo ya firmado: en producción hay
+    // declaraciones con la v3, y la v4 rigió en la réplica de demostración.
+    const verificador = join(__dirname, '..', '..', '..', '..', 'tools', 'verificar-constancia.mjs');
+    const verificar = (documento: unknown) => {
+      const ruta = join(mkdtempSync(join(tmpdir(), 'constancia-')), 'constancia.json');
+      writeFileSync(ruta, JSON.stringify(documento));
+      return execFileSync(process.execPath, [verificador, ruta], { stdio: 'pipe' }).toString();
+    };
+
+    it.each([
+      [VERSION_SIN_FELCC, TEXTO_LEGAL_V3],
+      [VERSION_FOTOGRAFIA_MENOR, TEXTO_LEGAL_V4],
+    ])(
+      'una declaración firmada con la %s sigue verificándose con la v5 vigente',
+      async (version, texto) => {
+        const [vigente] = await ctx.dataSource.query(
+          `SELECT version FROM versiones_texto_legal WHERE vigente = true`,
+        );
+        const ana = await crearUsuario('ana@t.bo', '111', 'Ana Quispe');
+        const luis = await crearUsuario('luis@t.bo', '222', 'Luis Mamani');
+        const denuncia = await crearDenuncia(ana.id, '222');
+        await firmar(denuncia.id, ana.id, '111', { conFirma: true, version });
+
+        const c = await servicio.solicitar(luis.id, denuncia.id);
+        const declaracion = c.declaraciones[0];
+        const mostrado = c.textos_legales.find((t) => t.id === declaracion.version_texto_legal_id);
+
+        expect(vigente.version).toBe(VERSION_SIN_REFERENCIAS_PENALES);
+        // La constancia trae el texto que se firmó, no el vigente.
+        expect(mostrado?.version).toBe(version);
+        expect(mostrado?.texto).toBe(texto);
+        expect(createHash('sha256').update(texto, 'utf8').digest('hex')).toBe(
+          declaracion.hash_texto_legal,
+        );
+        // Y el verificador publicado la acepta entera, firma incluida.
+        expect(verificar(c)).toContain(`(versión ${version})`);
+      },
+    );
   });
 
   describe('auditoría y disponibilidad', () => {

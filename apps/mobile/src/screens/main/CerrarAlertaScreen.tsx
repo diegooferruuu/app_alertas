@@ -15,6 +15,8 @@ import cierreService, {
 } from '../../services/cierre.service';
 import { rechazoDe } from '../../services/restricciones';
 import { OpcionRadio as Opcion } from '../../components/OpcionRadio';
+import { useRegimenDeSanciones } from '../../hooks/useRegimenDeSanciones';
+import { avisoAntesDeDeclararFalsa } from '../../utils/regimen-de-sanciones';
 
 /**
  * Cerrar una alerta que identifica a quien la ejecuta.
@@ -41,6 +43,7 @@ const CerrarAlertaScreen: React.FC<{ route: any; navigation: any }> = ({
   const [tipo, setTipo] = useState<TipoCierre | null>(null);
   const [podraVolver, setPodraVolver] = useState<boolean | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const regimen = useRegimenDeSanciones();
 
   const completo = tipo === 'CON_SANCION' || (tipo === 'SIN_SANCION' && podraVolver !== null);
 
@@ -154,8 +157,8 @@ const CerrarAlertaScreen: React.FC<{ route: any; navigation: any }> = ({
           <Ionicons name="information-circle-outline" size={18} color="#8F5600" />
           <Text style={styles.avisoTexto}>
             Úsala solo si la denuncia es falsa. Si alguien te reportó de buena fe —un familiar
-            preocupado, por ejemplo—, elige «Estoy bien»: la falta no vence. Si dos personas
-            distintas declaran falsas las denuncias de alguien, su cuenta se suspende.
+            preocupado, por ejemplo—, elige «Estoy bien»: la falta no vence.{' '}
+            {avisoAntesDeDeclararFalsa(regimen)}
           </Text>
         </View>
       )}

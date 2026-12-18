@@ -8,6 +8,9 @@ enviarle un requerimiento oficial para que confirme si un registro es auténtico
 así que la constancia tiene que sostenerse sola. Cualquier persona con un equipo
 y una implementación de SHA-256 puede ejecutar lo que sigue.
 
+La constancia permite acreditar quién presentó la denuncia, cuándo y con qué
+contenido. La aplicación no le atribuye efectos legales propios.
+
 ## Uso rápido
 
 ```bash
@@ -67,7 +70,7 @@ Si difiere, la denuncia fue modificada después de declararse. Es lo que hace qu
 el contenido quede sellado en el instante de la firma, y la razón por la que la
 edición se cierra al firmar.
 
-### 3. El texto legal que se mostró
+### 3. El texto de la declaración que se mostró
 
 Para cada declaración, busca en `textos_legales` el elemento cuyo `id` coincida
 con su `version_texto_legal_id`, aplica SHA-256 a su campo `texto` y compara con
@@ -89,7 +92,7 @@ vienen en hexadecimal.
 El teléfono no firma `hash_registro`: ese hash lo calcula el servidor al sellar,
 con su propia hora y el eslabón anterior de la cadena, y el teléfono no puede
 conocerlo antes. Firma lo que la persona declaró: la denuncia, su contenido, el
-texto legal que leyó, el vínculo y el nombre que escribió.
+texto de la declaración que leyó, el vínculo y el nombre que escribió.
 
 Es la comprobación más fuerte: la clave privada nunca sale del teléfono de quien
 firmó, así que una firma válida descarta que el registro lo fabricara quien opera
@@ -113,7 +116,7 @@ operador fabricara el registro desde el principio. La firma del dispositivo es l
 único que cierra esa puerta, y por eso la constancia dice siempre, de forma
 explícita, si la lleva o no.
 
-**Quién tenía el teléfono en la mano.** La firma prueba que la hizo el teléfono
+**Quién tenía el teléfono en la mano.** La firma demuestra que la hizo el teléfono
 que guarda la clave. La aplicación pide desbloquearlo —código, huella o rostro—
 antes de firmar, pero ese paso ocurre en el teléfono y no se puede comprobar
 desde la constancia.

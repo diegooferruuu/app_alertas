@@ -108,11 +108,11 @@ for (const [i, d] of declaraciones.entries()) {
     (t) => t.id === d.version_texto_legal_id,
   );
   if (!texto) {
-    aviso('El documento no incluye el texto legal de esta declaración.');
+    aviso('El documento no incluye el texto de esta declaración.');
   } else if (sha256(texto.texto) === d.hash_texto_legal) {
-    ok(`El texto legal mostrado es íntegro (versión ${texto.version}).`);
+    ok(`El texto de la declaración que se mostró es íntegro (versión ${texto.version}).`);
   } else {
-    mal('El texto legal NO corresponde al que se declaró haber mostrado.');
+    mal('El texto de la declaración NO corresponde al que se declaró haber mostrado.');
     fallos++;
   }
 

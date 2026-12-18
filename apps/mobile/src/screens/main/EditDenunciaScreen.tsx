@@ -41,7 +41,7 @@ import {
 } from './catalogo-denuncia';
 
 /**
- * Corrección de una denuncia todavía no declarada bajo juramento.
+ * Corrección de una denuncia que todavía no tiene su declaración jurada firmada.
  *
  * Ofrece los mismos campos cerrados que el formulario de creación y ninguno más:
  * si la edición admitiera un recuadro de texto que la creación no acepta, la

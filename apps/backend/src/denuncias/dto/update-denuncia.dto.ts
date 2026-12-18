@@ -40,7 +40,7 @@ import {
 } from '../domain/descripcion-fisica';
 
 /**
- * Corrección de una denuncia mientras siga sin declararse bajo juramento.
+ * Corrección de una denuncia mientras siga sin su declaración jurada firmada.
  *
  * Mismos dominios cerrados y mismas prohibiciones que al crear: si la edición
  * admitiera un campo que la creación no acepta, la puerta cerrada en un sitio

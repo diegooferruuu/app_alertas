@@ -9,6 +9,7 @@ import { DeclaracionJurada } from './entities/declaracion-jurada.entity';
 import { VersionTextoLegal } from './entities/version-texto-legal.entity';
 import { VinculoDeclarado } from './domain/vinculos';
 import { calcularHashContenido, verificarCadena } from './domain/cadena';
+import { TEXTO_LEGAL_V5, VERSION_SIN_REFERENCIAS_PENALES } from './texto-legal';
 import { mensajeAFirmar, mensajeDeProlongacion } from './domain/firma-dispositivo';
 import { ClaveDispositivo } from './entities/clave-dispositivo.entity';
 import { Prolongacion } from './entities/prolongacion.entity';
@@ -370,6 +371,23 @@ describe('Acto de firma de la declaración jurada (integración)', () => {
       const version = await declaraciones.versionPorId(versionId);
       expect(registro.version_texto_legal_id).toBe(versionId);
       expect(registro.hash_texto_legal).toBe(version.hash_texto);
+    });
+
+    it('una declaración nueva se firma con la v5, sin referencias penales', async () => {
+      // La app pide siempre el texto vigente antes de firmar; desde la
+      // migración, ese es el de la v5.
+      const autor = await crearDenunciante();
+      const denuncia = await crearDenuncia(autor.id);
+
+      await firmar(autor.id, denuncia.id, firmaValida() as never);
+
+      const [registro] = await firmas.deLaDenuncia(denuncia.id);
+      const version = await declaraciones.versionPorId(registro.version_texto_legal_id);
+      expect(version.version).toBe(VERSION_SIN_REFERENCIAS_PENALES);
+      expect(version.texto).toBe(TEXTO_LEGAL_V5);
+      expect(registro.hash_texto_legal).toBe(
+        createHash('sha256').update(TEXTO_LEGAL_V5, 'utf8').digest('hex'),
+      );
     });
 
     it('la marca temporal la pone el servidor', async () => {

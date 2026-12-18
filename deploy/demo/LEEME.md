@@ -97,8 +97,8 @@ denuncia puede autorizarla, y para mostrarlo:
 2. Al encenderla, la app pide confirmar: solo puede autorizarlo la madre, el
    padre o el tutor legal, y lo difundido no se puede recoger. Desde ahí la
    foto es obligatoria.
-3. Al firmar, solo se ofrecen Madre, Padre y Tutor legal, y el texto legal (v4)
-   trae la cláusula «Fotografía de una persona menor de edad». El servidor
+3. Al firmar, solo se ofrecen Madre, Padre y Tutor legal, y el texto de la
+   declaración trae la cláusula «Fotografía de una persona menor de edad». El servidor
    rechaza la firma con cualquier otro vínculo.
 4. La alerta sale con la foto, también en la ficha pública. En su detalle,
    quien la presentó tiene «Retirar la fotografía»; desde otra cuenta,

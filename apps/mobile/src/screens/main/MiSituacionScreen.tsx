@@ -13,30 +13,26 @@ import { useFocusEffect } from '@react-navigation/native';
 import sancionesService, {
   EstadoSancion,
   FUNCIONES,
+  RegimenDeSanciones,
   SituacionSanciones,
   presentacionDe,
 } from '../../services/sanciones.service';
+import { notaSobreLasFaltas, pasosDelRegimen } from '../../utils/regimen-de-sanciones';
 
-/** Los tres estados en el orden en que se avanza por ellos. */
-const ESCALERA: { estado: EstadoSancion; titulo: string; detalle: string }[] = [
-  {
-    estado: 'NORMAL',
-    titulo: 'Sin faltas',
-    detalle: 'Tus denuncias se difunden al firmarlas.',
-  },
-  {
-    estado: 'CON_FALTA',
-    titulo: 'Con falta',
-    detalle:
-      'Una persona declaró falsa una denuncia tuya. Durante 7 días no puedes registrar, firmar ni prolongar denuncias, y tus otras alertas dejan de difundirse. Después vuelves a poder hacerlo.',
-  },
-  {
-    estado: 'SUSPENDIDA',
-    titulo: 'Suspendida',
-    detalle:
-      'Dos personas distintas lo declararon. No puedes denunciar, firmar ni recibir alertas, y tu documento queda bloqueado.',
-  },
-];
+/**
+ * Los tres estados en el orden en que se avanza por ellos, con los números del
+ * régimen que aplica el servidor.
+ */
+const escalera = (
+  regimen: RegimenDeSanciones | undefined,
+): { estado: EstadoSancion; titulo: string; detalle: string }[] => {
+  const pasos = pasosDelRegimen(regimen);
+  return [
+    { estado: 'NORMAL', titulo: 'Sin faltas', detalle: pasos.NORMAL },
+    { estado: 'CON_FALTA', titulo: 'Con falta', detalle: pasos.CON_FALTA },
+    { estado: 'SUSPENDIDA', titulo: 'Suspendida', detalle: pasos.SUSPENDIDA },
+  ];
+};
 
 /**
  * La situación de la cuenta frente al régimen de faltas.
@@ -103,6 +99,7 @@ const MiSituacionScreen: React.FC = () => {
 
   const presentacion = presentacionDe(situacion);
   const restringidas = new Set(situacion.funciones_restringidas);
+  const ESCALERA = escalera(situacion.regimen);
   const nivelActual = ESCALERA.findIndex((p) => p.estado === situacion.estado);
 
   return (
@@ -172,10 +169,7 @@ const MiSituacionScreen: React.FC = () => {
               </View>
             ))}
           </View>
-          <Text style={styles.nota}>
-            Las faltas no vencen: los 7 días sin denunciar sí terminan, pero la falta sigue
-            contando para la suspensión.
-          </Text>
+          <Text style={styles.nota}>{notaSobreLasFaltas(situacion.regimen)}</Text>
         </>
       )}
 

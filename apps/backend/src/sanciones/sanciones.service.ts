@@ -31,6 +31,22 @@ export interface SituacionSanciones {
   /** Hasta cuándo dura la suspensión temporal de la última falta, si sigue. */
   suspendida_hasta: Date | null;
   funciones_restringidas: FuncionRestringida[];
+  /** Con qué valores se aplica el régimen, para explicarlo sin escribirlos a mano. */
+  regimen: RegimenDeSanciones;
+}
+
+/**
+ * Los números del régimen, como los aplica este servidor.
+ *
+ * La app los muestra al advertir antes de firmar y al explicar cada estado. Los
+ * lee de aquí y no los escribe a mano: son configuración, y cambian sin
+ * publicar otra app.
+ */
+export interface RegimenDeSanciones {
+  /** Días que una falta deja a la cuenta sin registrar, firmar ni prolongar. */
+  dias_restriccion: number;
+  /** Personas distintas que, al declarar falsas sus denuncias, suspenden la cuenta. */
+  personas_para_suspension: number;
 }
 
 @Injectable()
@@ -49,6 +65,13 @@ export class SancionesService {
 
   private get config(): DenunciasConfig {
     return this.configService.getOrThrow<DenunciasConfig>(DENUNCIAS_CONFIG);
+  }
+
+  regimen(): RegimenDeSanciones {
+    return {
+      dias_restriccion: this.config.diasSuspensionTemporal,
+      personas_para_suspension: this.config.cierresConSancionParaSuspension,
+    };
   }
 
   async situacionDe(userId: string): Promise<SituacionSanciones> {
@@ -71,6 +94,7 @@ export class SancionesService {
       faltas: faltas.map((f) => ({ tipo: f.tipo, creada_en: f.creada_en })),
       suspendida_hasta: suspendidaHasta,
       funciones_restringidas: funcionesRestringidas(estado, suspendidaHasta),
+      regimen: this.regimen(),
     };
   }
 

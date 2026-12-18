@@ -2,12 +2,12 @@ import { describe, expect, it } from '@jest/globals';
 import { conMayuscula, partesDelTexto, textoConVinculo } from './texto-legal';
 
 const PLANTILLA =
-  'Declaro bajo juramento ser {{VINCULO}} de la persona que reporto como desaparecida.';
+  'Declaro, con mi documento registrado en esta aplicación, que soy {{VINCULO}} de la persona que reporto como desaparecida.';
 
 describe('texto legal con el vínculo', () => {
   it('escribe el vínculo elegido en lugar del marcador', () => {
     expect(textoConVinculo(PLANTILLA, 'madre')).toBe(
-      'Declaro bajo juramento ser madre de la persona que reporto como desaparecida.',
+      'Declaro, con mi documento registrado en esta aplicación, que soy madre de la persona que reporto como desaparecida.',
     );
   });
 
@@ -23,7 +23,7 @@ describe('texto legal con el vínculo', () => {
 
   it('parte el texto donde va el vínculo, para poder resaltarlo', () => {
     expect(partesDelTexto(PLANTILLA)).toEqual([
-      'Declaro bajo juramento ser ',
+      'Declaro, con mi documento registrado en esta aplicación, que soy ',
       ' de la persona que reporto como desaparecida.',
     ]);
   });

@@ -14,3 +14,19 @@ export class SancionesController {
     return this.sancionesService.situacionDe(user.userId);
   }
 }
+
+/**
+ * Los números del régimen de sanciones: días de restricción y personas para la
+ * suspensión. No dicen nada de nadie; los pide la app para advertir antes de
+ * firmar.
+ */
+@Controller('sanciones')
+@UseGuards(JwtAuthGuard)
+export class RegimenDeSancionesController {
+  constructor(private readonly sancionesService: SancionesService) {}
+
+  @Get('regimen')
+  regimen() {
+    return this.sancionesService.regimen();
+  }
+}

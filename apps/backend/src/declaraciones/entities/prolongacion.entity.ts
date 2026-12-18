@@ -16,8 +16,9 @@ import { VersionTextoLegal } from './version-texto-legal.entity';
 /**
  * Una prolongación de la alerta, firmada con el teléfono de quien la presentó.
  *
- * Prolongar es afirmar de nuevo que la persona sigue sin aparecer, bajo el mismo
- * juramento: el texto legal lo dice, y la firma cubre su hash. Por eso no basta
+ * Prolongar es afirmar de nuevo que la persona sigue sin aparecer, con la misma
+ * atribución que la declaración: el texto legal lo dice, y la firma cubre su
+ * hash. Por eso no basta
  * con tocar un botón. Sin firma, una alerta falsa se mantendría viva sin que
  * nadie respondiera por ella.
  *

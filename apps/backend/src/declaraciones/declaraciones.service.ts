@@ -29,7 +29,7 @@ export class DeclaracionesService {
 
     if (!version) {
       throw new NotFoundException(
-        'No hay un texto legal vigente. El sistema no puede recibir declaraciones juradas.',
+        'No hay un texto de declaración vigente. El sistema no puede recibir declaraciones juradas.',
       );
     }
 
@@ -40,7 +40,7 @@ export class DeclaracionesService {
   async versionPorId(id: string): Promise<VersionTextoLegal> {
     const version = await this.versionesRepository.findOne({ where: { id } });
     if (!version) {
-      throw new NotFoundException('Versión de texto legal no encontrada');
+      throw new NotFoundException('Versión del texto de la declaración no encontrada');
     }
     return version;
   }

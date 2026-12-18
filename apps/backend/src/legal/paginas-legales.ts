@@ -187,7 +187,7 @@ export const htmlSeguridadInfantil = (correo: string): string =>
 
 <h2>Cómo está hecha la aplicación</h2>
 <ul>
-<li><strong>La alerta de un menor de edad no lleva fotografía, salvo que la autorice quien lo representa.</strong> El servidor rechaza la foto de un menor si no se activó «Difundir su fotografía», y solo acepta firmar esa autorización a quien se declara su madre, su padre o su tutor legal, bajo juramento y con su identidad registrada. La foto se puede retirar en cualquier momento y se borra al cerrarse el caso.</li>
+<li><strong>La alerta de un menor de edad no lleva fotografía, salvo que la autorice quien lo representa.</strong> El servidor rechaza la foto de un menor si no se activó «Difundir su fotografía», y solo acepta firmar esa autorización a quien se declara su madre, su padre o su tutor legal en su declaración jurada, vinculada a su documento registrado. La foto se puede retirar en cualquier momento y se borra al cerrarse el caso.</li>
 <li><strong>No hay chat ni mensajes entre usuarios, ni perfiles públicos.</strong> Nadie puede escribirle a otra persona desde la aplicación. Quien ve a la persona buscada avisa a la Policía desde su propio teléfono.</li>
 <li><strong>El único texto libre es el nombre de la persona buscada.</strong> La descripción física, la vestimenta y las circunstancias se eligen de listas cerradas.</li>
 <li><strong>Nadie publica de forma anónima.</strong> Cada alerta queda atribuida a una cuenta con documento de identidad registrado, bajo una declaración jurada firmada desde su teléfono.</li>
@@ -215,7 +215,7 @@ export const htmlSeguridadInfantil = (correo: string): string =>
 
 <h2 lang="en">Summary in English</h2>
 <div lang="en">
-<p>Alerta Temprana, by Diego Ferrufino, has zero tolerance for child sexual abuse and exploitation (CSAE) and child sexual abuse material (CSAM). Alerts about minors carry no photo unless the reporting user declares, under oath and tied to their registered ID, to be the child's parent or legal guardian; that photo can be withdrawn at any time and is deleted when the case closes. There is no user-to-user messaging, and every alert is tied to an account with a registered ID document. Users report content in the app (<em>Reportar contenido inapropiado</em>) or by email. Confirmed CSAM is deleted from our systems and reported to the Bolivian Police and to NCMEC's CyberTipline. Child safety contact: Diego Ferrufino, ${enlaceDeCorreo(correo)}.</p>
+<p>Alerta Temprana, by Diego Ferrufino, has zero tolerance for child sexual abuse and exploitation (CSAE) and child sexual abuse material (CSAM). Alerts about minors carry no photo unless the reporting user declares, in a signed statement tied to their registered ID document, to be the child's parent or legal guardian; that photo can be withdrawn at any time and is deleted when the case closes. There is no user-to-user messaging, and every alert is tied to an account with a registered ID document. Users report content in the app (<em>Reportar contenido inapropiado</em>) or by email. Confirmed CSAM is deleted from our systems and reported to the Bolivian Police and to NCMEC's CyberTipline. Child safety contact: Diego Ferrufino, ${enlaceDeCorreo(correo)}.</p>
 </div>
 </article>
 <footer>Alerta Temprana · ${enlaceDeCorreo(correo)}</footer>`

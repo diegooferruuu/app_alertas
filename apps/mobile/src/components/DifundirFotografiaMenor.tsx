@@ -25,7 +25,7 @@ export const DifundirFotografiaMenor: React.FC<{
     }
     Alert.alert(
       '¿Difundir su fotografía?',
-      'Solo puede autorizarlo su madre, su padre o su tutor legal. Al firmar la declaración lo declararás bajo juramento.\n\n' +
+      'Solo puede autorizarlo su madre, su padre o su tutor legal. Lo declararás al firmar la declaración jurada.\n\n' +
         'Lo que se difunde no se puede recoger: podrás retirar la foto cuando quieras, pero no las copias que otras personas ya hayan hecho. Al cerrarse el caso, la foto se borra.',
       [
         { text: 'Cancelar', style: 'cancel' },
