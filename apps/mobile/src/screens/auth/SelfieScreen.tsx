@@ -11,9 +11,17 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../store/auth.store';
 import { descartarArchivo, prepararParaEnviar } from '../../services/imagenes';
+import { mostrarAviso } from '../../services/avisos-de-fallo';
+import { conexionActual, useConexion } from '../../hooks/useConexion';
+import { useEnvioAlServidor } from '../../hooks/useEnvioAlServidor';
+import { AvisoSinConexion } from '../../components/AvisoSinConexion';
+import { EsperaDelServidor } from '../../components/EsperaDelServidor';
+import { avisoDeFallo, avisoSinConexion } from '../../utils/fallos-de-conexion';
 
 const SelfieScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { registrarDocumento, logout, isLoading, error } = useAuthStore();
+  const { registrarDocumento, logout } = useAuthStore();
+  const conexion = useConexion();
+  const envio = useEnvioAlServidor();
   const [selfieImage, setSelfieImage] = useState<string | null>(null);
 
   const takeSelfie = async () => {
@@ -47,8 +55,16 @@ const SelfieScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       return;
     }
 
+    // Sin ninguna red no se intenta: el aviso sale al instante.
+    if ((await conexionActual()) === 'sin_conexion') {
+      mostrarAviso(avisoSinConexion('registrar_documento'), { reintentar: handleRegistrar });
+      return;
+    }
+
     try {
-      const resultado = await registrarDocumento(selfieImage);
+      // Reintentar es seguro aunque el envío anterior haya llegado y solo se
+      // perdiera la respuesta: el servidor registra el documento una sola vez.
+      const resultado = await envio.enviar((senal) => registrarDocumento(selfieImage, senal));
       const meIdentifican = resultado.denunciasQueTeIdentifican;
 
       // El carnet ya tenía una cuenta, que la persona eliminó antes: volvió esa,
@@ -90,13 +106,11 @@ const SelfieScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         'Tu documento quedó registrado. Ya puedes reportar.',
         [{ text: 'Continuar', onPress: () => navigation.navigate('MainTabs') }],
       );
-    } catch (err: any) {
-      Alert.alert(
-        'No se pudo registrar el documento',
-        err?.response?.data?.message ||
-          err?.message ||
-          'No se pudo registrar el documento.',
-      );
+    } catch (err) {
+      mostrarAviso(avisoDeFallo(err, 'registrar_documento', await conexionActual()), {
+        reintentar: handleRegistrar,
+        iniciarSesion: logout,
+      });
     }
   };
 
@@ -107,6 +121,11 @@ const SelfieScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         El servidor compara esta foto con el rostro impreso en el carnet que
         fotografiaste. Si no se parecen, el documento no se registra.
       </Text>
+
+      <AvisoSinConexion
+        estado={conexion}
+        detalle="Puedes tomar las fotos ahora. Para continuar vas a necesitar conexión."
+      />
 
       <View style={styles.hints}>
         <Text style={styles.hint}>• Asegúrate de tener buena iluminación</Text>
@@ -141,19 +160,24 @@ const SelfieScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         </TouchableOpacity>
       )}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
       <TouchableOpacity
-        style={[styles.button, (!selfieImage || isLoading) && styles.buttonDisabled]}
+        style={[styles.button, (!selfieImage || envio.enviando) && styles.buttonDisabled]}
         onPress={handleRegistrar}
-        disabled={!selfieImage || isLoading}
+        disabled={!selfieImage || envio.enviando}
       >
-        {isLoading ? (
+        {envio.enviando ? (
           <ActivityIndicator color="#fff" />
         ) : (
           <Text style={styles.buttonText}>Registrar documento</Text>
         )}
       </TouchableOpacity>
+
+      <EsperaDelServidor
+        enviando={envio.enviando}
+        demorado={envio.demorado}
+        queHace="Comparando tu selfie con la foto de tu carnet…"
+        onCancelar={envio.cancelar}
+      />
 
       <View style={styles.steps}>
         <View style={styles.stepDot} />
@@ -248,12 +272,6 @@ const styles = StyleSheet.create({
     color: '#007AFF',
     fontSize: 13,
     fontWeight: '600',
-  },
-  error: {
-    color: '#FF3B30',
-    textAlign: 'center',
-    marginBottom: 12,
-    fontSize: 13,
   },
   button: {
     backgroundColor: '#34C759',

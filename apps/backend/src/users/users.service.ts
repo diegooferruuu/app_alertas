@@ -21,7 +21,9 @@ export class UsersService {
     });
 
     if (existingUser) {
-      throw new ConflictException('User with this email already exists');
+      // La app lo muestra tal cual. Si la creación anterior sí llegó y solo se
+      // perdió la respuesta, reintentar cae aquí: por eso sugiere entrar.
+      throw new ConflictException('Ya existe una cuenta con este correo. Si es tuya, inicia sesión.');
     }
 
     // El nombre completo se compone aquí y en ningún otro sitio: es lo que hace

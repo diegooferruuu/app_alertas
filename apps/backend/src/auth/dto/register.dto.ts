@@ -24,6 +24,12 @@ const EsParteDelNombre = (etiqueta: string) =>
     message: `${etiqueta} solo admite letras`,
   });
 
+/** El largo, con la misma etiqueta: el mensaje por defecto llegaba en inglés. */
+const LargoDeParte = (etiqueta: string) =>
+  MaxLength(LARGO_MAXIMO_DE_PARTE, {
+    message: `${etiqueta} puede tener hasta ${LARGO_MAXIMO_DE_PARTE} letras`,
+  });
+
 export class RegisterDto {
   /**
    * Se guarda en forma canónica: minúsculas y sin espacios alrededor.
@@ -51,24 +57,24 @@ export class RegisterDto {
   // `users/domain/nombre-persona.ts`. `full_name` no se acepta del cliente; el
   // servidor lo compone.
   @IsString()
-  @MaxLength(LARGO_MAXIMO_DE_PARTE)
+  @LargoDeParte('El primer nombre')
   @EsParteDelNombre('El primer nombre')
   primer_nombre!: string;
 
   /** Opcional de verdad: mucha gente no tiene segundo nombre. */
   @IsOptional()
   @IsString()
-  @MaxLength(LARGO_MAXIMO_DE_PARTE)
+  @LargoDeParte('El segundo nombre')
   @EsParteDelNombre('El segundo nombre')
   segundo_nombre?: string;
 
   @IsString()
-  @MaxLength(LARGO_MAXIMO_DE_PARTE)
+  @LargoDeParte('El primer apellido')
   @EsParteDelNombre('El primer apellido')
   primer_apellido!: string;
 
   @IsString()
-  @MaxLength(LARGO_MAXIMO_DE_PARTE)
+  @LargoDeParte('El segundo apellido')
   @EsParteDelNombre('El segundo apellido')
   segundo_apellido!: string;
 

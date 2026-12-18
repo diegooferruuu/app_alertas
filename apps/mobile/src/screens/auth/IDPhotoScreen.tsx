@@ -13,9 +13,17 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../store/auth.store';
 import { descartarArchivo, prepararParaEnviar } from '../../services/imagenes';
+import { mostrarAviso } from '../../services/avisos-de-fallo';
+import { conexionActual, useConexion } from '../../hooks/useConexion';
+import { useEnvioAlServidor } from '../../hooks/useEnvioAlServidor';
+import { AvisoSinConexion } from '../../components/AvisoSinConexion';
+import { EsperaDelServidor } from '../../components/EsperaDelServidor';
+import { avisoDeFallo, avisoSinConexion } from '../../utils/fallos-de-conexion';
 
 const IDPhotoScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { extraerDatosDocumento, isLoading } = useAuthStore();
+  const { extraerDatosDocumento, logout } = useAuthStore();
+  const conexion = useConexion();
+  const envio = useEnvioAlServidor();
   const [frontImage, setFrontImage] = useState<string | null>(null);
   const [backImage, setBackImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -80,17 +88,22 @@ const IDPhotoScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       return;
     }
 
+    // Sin ninguna red no se intenta: el aviso sale al instante, en vez de
+    // después de esperar a que falle.
+    if ((await conexionActual()) === 'sin_conexion') {
+      mostrarAviso(avisoSinConexion('leer_carnet'), { reintentar: handleNext });
+      return;
+    }
+
     try {
       // Valida calidad de imagen + coincidencia de datos contra el OCR del backend
-      await extraerDatosDocumento(frontImage, backImage);
+      await envio.enviar((senal) => extraerDatosDocumento(frontImage, backImage, senal));
       navigation.navigate('Selfie');
-    } catch (err: any) {
-      Alert.alert(
-        'No se pudieron leer los datos',
-        err?.response?.data?.message ||
-          err?.message ||
-          'No pudimos leer tus datos del carnet. Asegúrate de que la foto sea clara y legible.',
-      );
+    } catch (err) {
+      mostrarAviso(avisoDeFallo(err, 'leer_carnet', await conexionActual()), {
+        reintentar: handleNext,
+        iniciarSesion: logout,
+      });
     }
   };
 
@@ -101,6 +114,11 @@ const IDPhotoScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         Fotografía el anverso y el reverso de tu carnet de identidad. Las fotos se
         toman ahora con la cámara: no se pueden elegir de la galería.
       </Text>
+
+      <AvisoSinConexion
+        estado={conexion}
+        detalle="Puedes tomar las fotos ahora. Para continuar vas a necesitar conexión."
+      />
 
       {loading && <ActivityIndicator size="large" color="#007AFF" style={{ marginBottom: 16 }} />}
 
@@ -149,17 +167,24 @@ const IDPhotoScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       <TouchableOpacity
         style={[
           styles.button,
-          (!frontImage || !backImage || isLoading) && styles.buttonDisabled,
+          (!frontImage || !backImage || envio.enviando) && styles.buttonDisabled,
         ]}
         onPress={handleNext}
-        disabled={!frontImage || !backImage || isLoading}
+        disabled={!frontImage || !backImage || envio.enviando}
       >
-        {isLoading ? (
+        {envio.enviando ? (
           <ActivityIndicator color="#fff" />
         ) : (
           <Text style={styles.buttonText}>Validar carnet y continuar →</Text>
         )}
       </TouchableOpacity>
+
+      <EsperaDelServidor
+        enviando={envio.enviando}
+        demorado={envio.demorado}
+        queHace="Leyendo los datos de tu carnet…"
+        onCancelar={envio.cancelar}
+      />
 
       <View style={styles.steps}>
         <View style={styles.stepDot} />

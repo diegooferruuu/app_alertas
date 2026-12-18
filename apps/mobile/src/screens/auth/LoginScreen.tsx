@@ -10,15 +10,25 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { CampoContrasena } from '../../components/CampoContrasena';
 import { Formulario } from '../../components/Formulario';
+import { mostrarAviso } from '../../services/avisos-de-fallo';
+import { conexionActual, useConexion } from '../../hooks/useConexion';
+import { AvisoSinConexion } from '../../components/AvisoSinConexion';
+import { avisoDeFallo, avisoSinConexion } from '../../utils/fallos-de-conexion';
 
 export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { login, isLoading, error } = useAuth();
+  const { login, isLoading } = useAuth();
+  const conexion = useConexion();
 
   const handleLogin = async () => {
     if (!email || !password) {
       Alert.alert('Faltan datos', 'Completa el correo y la contraseña.');
+      return;
+    }
+
+    if ((await conexionActual()) === 'sin_conexion') {
+      mostrarAviso(avisoSinConexion('iniciar_sesion'), { reintentar: handleLogin });
       return;
     }
 
@@ -28,14 +38,12 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       // «Credenciales inválidas» —indistinguible de una contraseña equivocada—.
       // El servidor también lo normaliza; esto evita el viaje de ida y vuelta.
       await login(email.trim(), password);
-    } catch (error: any) {
-      // El servidor ya responde en español; se prefiere su mensaje al genérico.
-      Alert.alert(
-        'No se pudo iniciar sesión',
-        error?.response?.data?.message ||
-          error?.message ||
-          'Revisa tus datos e inténtalo de nuevo.',
-      );
+    } catch (error) {
+      // Credenciales equivocadas: el mensaje del servidor, en español. Red o
+      // servidor caído: un aviso que lo dice y deja reintentar.
+      mostrarAviso(avisoDeFallo(error, 'iniciar_sesion', await conexionActual()), {
+        reintentar: handleLogin,
+      });
     }
   };
 
@@ -43,6 +51,11 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     <Formulario contentContainerStyle={styles.container}>
       <Text style={styles.title}>Alerta Temprana</Text>
       <Text style={styles.subtitle}>Iniciar sesión</Text>
+
+      <AvisoSinConexion
+        estado={conexion}
+        detalle="Para iniciar sesión vas a necesitar conexión."
+      />
 
       <TextInput
         style={styles.input}
@@ -70,8 +83,6 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         editable={!isLoading}
         clase="existente"
       />
-
-      {error && <Text style={styles.error}>{error}</Text>}
 
       <TouchableOpacity
         style={[styles.button, isLoading && styles.buttonDisabled]}
@@ -145,10 +156,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 15,
     fontSize: 14,
-  },
-  error: {
-    color: '#FF3B30',
-    marginBottom: 10,
-    textAlign: 'center',
   },
 });

@@ -1,6 +1,18 @@
 import { storage } from '../utils/storage';
 import { apiClient } from './api';
 
+/**
+ * Espera máxima al enviar las fotos del documento.
+ *
+ * Más larga que la general (15 s) porque aquí viajan dos o tres fotos —un par
+ * de megabytes— y el servidor lee el carnet y compara los rostros. Con datos
+ * móviles flojos, 15 s cortaban envíos que iban a llegar, y la persona veía un
+ * error que no era tal. Un minuto alcanza para una conexión lenta y no deja a
+ * nadie esperando para siempre: a los 12 s la pantalla ya avisa que tarda y
+ * deja cancelar (`useEnvioAlServidor`).
+ */
+export const ESPERA_DEL_DOCUMENTO_MS = 60_000;
+
 export interface LoginResponse {
   accessToken: string;
   refreshToken: string;
@@ -89,17 +101,23 @@ class AuthService {
     await storage.removeItem('userId');
   }
 
-  async extraerDatosDocumento(payload: {
-    id_front_base64: string;
-    id_back_base64: string;
-    personal_data: {
-      ci_number: string;
-      ci_complemento?: string;
-      birth_place: string;
-      birth_date: string;
-    };
-  }): Promise<any> {
-    return apiClient.post('/auth/documento/extraer', payload);
+  async extraerDatosDocumento(
+    payload: {
+      id_front_base64: string;
+      id_back_base64: string;
+      personal_data: {
+        ci_number: string;
+        ci_complemento?: string;
+        birth_place: string;
+        birth_date: string;
+      };
+    },
+    senal?: AbortSignal,
+  ): Promise<any> {
+    return apiClient.post('/auth/documento/extraer', payload, {
+      timeout: ESPERA_DEL_DOCUMENTO_MS,
+      signal: senal,
+    });
   }
 
   async registrarDocumento(payload: {
@@ -112,10 +130,11 @@ class AuthService {
       birth_place: string;
       birth_date: string;
     };
-  }): Promise<RegistroDocumentoResultado> {
+  }, senal?: AbortSignal): Promise<RegistroDocumentoResultado> {
     const response = await apiClient.post<RegistroDocumentoResultado>(
       '/auth/documento/registrar',
       payload,
+      { timeout: ESPERA_DEL_DOCUMENTO_MS, signal: senal },
     );
     return response.data;
   }

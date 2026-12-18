@@ -5,6 +5,7 @@ import authService, {
   User,
 } from '../services/auth.service';
 import { storage } from '../utils/storage';
+import { avisoDeFallo } from '../utils/fallos-de-conexion';
 
 /**
  * Datos del carnet que la persona declara. Ya no incluye el nombre: se declaró,
@@ -37,9 +38,13 @@ interface AuthStore {
   register: (datos: DatosDeRegistro) => Promise<void>;
   logout: () => Promise<void>;
   eliminarCuenta: (password: string) => Promise<string>;
-  extraerDatosDocumento: (frontBase64: string, backBase64: string) => Promise<void>;
+  extraerDatosDocumento: (
+    frontBase64: string,
+    backBase64: string,
+    senal?: AbortSignal,
+  ) => Promise<void>;
   /** Devuelve cuántas denuncias activas identifican a esta persona (H4.4). */
-  registrarDocumento: (selfieBase64: string) => Promise<ResultadoDelRegistro>;
+  registrarDocumento: (selfieBase64: string, senal?: AbortSignal) => Promise<ResultadoDelRegistro>;
   getProfile: () => Promise<void>;
   restaurarSesion: () => Promise<void>;
   setError: (error: string | null) => void;
@@ -71,7 +76,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     }));
   },
 
-  extraerDatosDocumento: async (frontBase64: string, backBase64: string) => {
+  extraerDatosDocumento: async (frontBase64: string, backBase64: string, senal?: AbortSignal) => {
     set({ isLoading: true, error: null });
     try {
       const { personalData } = get().verificationDraft;
@@ -80,16 +85,19 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       }
 
       // Valida la calidad/coincidencia del carnet contra el OCR del backend
-      await authService.extraerDatosDocumento({
-        id_front_base64: frontBase64,
-        id_back_base64: backBase64,
-        personal_data: {
-          ci_number: personalData.ci_number,
-          ci_complemento: personalData.ci_complemento,
-          birth_place: personalData.birth_place,
-          birth_date: personalData.birth_date,
+      await authService.extraerDatosDocumento(
+        {
+          id_front_base64: frontBase64,
+          id_back_base64: backBase64,
+          personal_data: {
+            ci_number: personalData.ci_number,
+            ci_complemento: personalData.ci_complemento,
+            birth_place: personalData.birth_place,
+            birth_date: personalData.birth_date,
+          },
         },
-      });
+        senal,
+      );
 
       // Solo si pasó la validación, guardamos las fotos para el paso final
       set((state) => ({
@@ -100,9 +108,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         },
       }));
     } catch (error: any) {
-      const errorMessage =
-        error.response?.data?.message || error.message || 'No se pudo validar el carnet';
-      set({ error: errorMessage });
+      // En español y sin el texto técnico de axios; la pantalla muestra el aviso.
+      set({ error: avisoDeFallo(error, 'leer_carnet')?.mensaje ?? null });
       throw error;
     } finally {
       set({ isLoading: false });
@@ -123,8 +130,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       // una cuenta sancionada no puede reportar.
       await get().getProfile();
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || error.message || 'Login failed';
-      set({ error: errorMessage });
+      set({ error: avisoDeFallo(error, 'iniciar_sesion')?.mensaje ?? null });
       throw error;
     } finally {
       set({ isLoading: false });
@@ -142,8 +148,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       });
       await get().getProfile();
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || error.message || 'Registration failed';
-      set({ error: errorMessage });
+      set({ error: avisoDeFallo(error, 'crear_cuenta')?.mensaje ?? null });
       throw error;
     } finally {
       set({ isLoading: false });
@@ -174,7 +179,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     return mensaje;
   },
 
-  registrarDocumento: async (selfieBase64: string) => {
+  registrarDocumento: async (selfieBase64: string, senal?: AbortSignal) => {
     set({ isLoading: true, error: null });
     try {
       const { personalData, idFrontBase64, idBackBase64 } = get().verificationDraft;
@@ -183,17 +188,20 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         throw new Error('Datos de verificación incompletos. Reinicia el proceso.');
       }
 
-      const resultado = await authService.registrarDocumento({
-        id_front_base64: idFrontBase64,
-        id_back_base64: idBackBase64,
-        selfie_base64: selfieBase64,
-        personal_data: {
-          ci_number: personalData.ci_number,
-          ci_complemento: personalData.ci_complemento,
-          birth_place: personalData.birth_place,
-          birth_date: personalData.birth_date,
+      const resultado = await authService.registrarDocumento(
+        {
+          id_front_base64: idFrontBase64,
+          id_back_base64: idBackBase64,
+          selfie_base64: selfieBase64,
+          personal_data: {
+            ci_number: personalData.ci_number,
+            ci_complemento: personalData.ci_complemento,
+            birth_place: personalData.birth_place,
+            birth_date: personalData.birth_date,
+          },
         },
-      });
+        senal,
+      );
 
       set({
         documentoRegistrado: true,
@@ -209,8 +217,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         mensaje: resultado.message,
       };
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || error.message || 'Verification failed';
-      set({ error: errorMessage });
+      set({ error: avisoDeFallo(error, 'registrar_documento')?.mensaje ?? null });
       throw error;
     } finally {
       set({ isLoading: false });

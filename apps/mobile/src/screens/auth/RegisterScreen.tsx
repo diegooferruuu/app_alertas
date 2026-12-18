@@ -16,6 +16,10 @@ import { CampoContrasena } from '../../components/CampoContrasena';
 import { Formulario } from '../../components/Formulario';
 import { RequisitosContrasena } from '../../components/RequisitosContrasena';
 import { estadoDeLaContrasena } from '../../utils/contrasena';
+import { mostrarAviso } from '../../services/avisos-de-fallo';
+import { conexionActual, useConexion } from '../../hooks/useConexion';
+import { AvisoSinConexion } from '../../components/AvisoSinConexion';
+import { avisoDeFallo, avisoSinConexion } from '../../utils/fallos-de-conexion';
 
 export const RegisterScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // El nombre se pide por partes y no como una sola línea. Un campo único admite
@@ -29,7 +33,8 @@ export const RegisterScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [repetirPassword, setRepetirPassword] = useState('');
-  const { register, isLoading, error } = useAuth();
+  const { register, isLoading } = useAuth();
+  const conexion = useConexion();
 
   const contrasena = estadoDeLaContrasena(password, repetirPassword);
 
@@ -59,6 +64,11 @@ export const RegisterScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     // de que la pantalla lo pinte a tiempo.
     if (!contrasena.valida) return;
 
+    if ((await conexionActual()) === 'sin_conexion') {
+      mostrarAviso(avisoSinConexion('crear_cuenta'), { reintentar: handleRegister });
+      return;
+    }
+
     try {
       // El documento de identidad se registra después, cuando la persona vaya a
       // reportar: crear la cuenta no lo exige.
@@ -73,13 +83,10 @@ export const RegisterScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         primer_apellido: primerApellido.trim(),
         segundo_apellido: segundoApellido.trim(),
       });
-    } catch (error: any) {
-      Alert.alert(
-        'No se pudo crear la cuenta',
-        error?.response?.data?.message ||
-          error?.message ||
-          'Revisa tus datos e inténtalo de nuevo.',
-      );
+    } catch (error) {
+      mostrarAviso(avisoDeFallo(error, 'crear_cuenta', await conexionActual()), {
+        reintentar: handleRegister,
+      });
     }
   };
 
@@ -87,6 +94,11 @@ export const RegisterScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     <Formulario style={styles.fondo} contentContainerStyle={styles.container}>
       <Text style={styles.title}>Crear cuenta</Text>
       <Text style={styles.subtitle}>Alerta Temprana</Text>
+
+      <AvisoSinConexion
+        estado={conexion}
+        detalle="Puedes llenar tus datos ahora. Para crear la cuenta vas a necesitar conexión."
+      />
 
       <Text style={styles.seccion}>Tu nombre</Text>
       <Text style={styles.ayuda}>
@@ -182,7 +194,6 @@ export const RegisterScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         style={contrasenasNoCoinciden ? styles.inputConError : undefined}
       />
 
-      {error && <Text style={styles.error}>{error}</Text>}
 
       <Text style={styles.privacidad}>
         Al crear tu cuenta aceptas la{' '}
@@ -287,10 +298,5 @@ const styles = StyleSheet.create({
     marginTop: 15,
     marginBottom: 30,
     fontSize: 14,
-  },
-  error: {
-    color: '#FF3B30',
-    marginBottom: 10,
-    textAlign: 'center',
   },
 });

@@ -14,10 +14,10 @@ export class LoginDto {
   @Transform(({ value }) =>
     typeof value === 'string' ? normalizarCorreo(value) : value,
   )
-  @IsEmail()
+  @IsEmail({}, { message: 'El correo electrónico no es válido' })
   email!: string;
 
   @IsString()
-  @MinLength(8)
+  @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres' })
   password!: string;
 }
